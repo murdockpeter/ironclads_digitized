@@ -3,35 +3,14 @@ using UnityEngine;
 
 namespace Ironclads
 {
-    [Serializable] public sealed class CanopusHullData
-    {
-        public string name,coverage;public float loa,lbp,waterlineAft,waterlineFore,beam,draft,foreMastZ,aftMastZ,mastTop;
-        public float[] fractions,waterlineWidths,deckWidths,keelY,deckY;public string[] sources;
-        public float At(float[] values,float f){float t=Mathf.Clamp01(f)*20;int i=Mathf.Min(19,Mathf.FloorToInt(t));return Mathf.Lerp(values[i],values[i+1],t-i);}
-        public float WaterlineWidth(float z)=>z<waterlineAft||z>waterlineFore?0:At(waterlineWidths,Mathf.InverseLerp(waterlineAft,waterlineFore,z))*beam*.5f;
-        public float DeckHeight(float z)=>At(deckY,Mathf.InverseLerp(-loa*.5f,loa*.5f-4.5f,z));
-    }
-    public sealed class CanopusReplacement : MonoBehaviour
-    {
+    public sealed class CanopusReplacement : PantelleriaReplacement {
         public string modelId="canopus-1901-prototype",evidence="silhouette researched; underwater inferred";
-        public Transform[] turretRoots,exhaustOutlets;public int[] turretGroups;
-        public void BindRuntime()
-        {
-            for(int i=0;i<turretRoots.Length;i++){var root=turretRoots[i];if(root.GetComponent<TurretAssembly>()==null)root.gameObject.AddComponent<TurretAssembly>();var turret=root.GetComponent<CruiserTurret>();if(turret==null)turret=root.gameObject.AddComponent<CruiserTurret>();turret.group=turretGroups[i];}
-            foreach(var outlet in exhaustOutlets)if(outlet.GetComponent<CruiserFunnel>()==null)outlet.gameObject.AddComponent<CruiserFunnel>();
-        }
-        static CanopusHullData data;
-        static BattleshipClass motion;
-        public static CanopusHullData Definition=>data??(data=JsonUtility.FromJson<CanopusHullData>(Resources.Load<TextAsset>("PantelleriaReplacements/CanopusDefinition").text));
-        public BattleshipClass MotionModel=>motion??(motion=new BattleshipClass("Canopus visual waterline",Definition.waterlineFore-Definition.waterlineAft,Definition.beam,18,.305f,2,2,12));
-        public float HalfWidth(float z)=>Definition.WaterlineWidth(z);
-        public void PushWaterline()
-        {
-            var d=Definition;Shader.SetGlobalFloatArray("_CanopusWaterlineWidths",d.waterlineWidths);
-            Shader.SetGlobalVector("_CanopusWaterlineBounds",new Vector4(d.waterlineAft,d.waterlineFore,0,0));
-        }
+        static ReplacementHullDefinition data;
+        public static ReplacementHullDefinition Definition=>data??(data=JsonUtility.FromJson<ReplacementHullDefinition>(Resources.Load<TextAsset>("PantelleriaReplacements/CanopusDefinition").text));
+        public override ReplacementHullDefinition Hull=>Definition;public override int ShipIndex=>0;
+        public override float WashProfile=>-1;protected override string WaterlinePrefix=>"_Canopus";
     }
-    public static class PantelleriaModels
+    public static partial class PantelleriaModels
     {
         const string PrefabPath="PantelleriaReplacements/Canopus";
         static bool? enabled;static GameObject prefab;
@@ -41,6 +20,7 @@ namespace Ironclads
         public static void SelectCanopus(bool value,bool persist=true){enabled=value;if(persist){PlayerPrefs.SetInt("Pantelleria.CanopusReplacement",value?1:0);PlayerPrefs.Save();}}
         public static GameObject TryCreate(int index)
         {
+            if(index==24)return TryCreateBouvet();
             if(index!=0||!CanopusEnabled||!CanopusAvailable)return null;
             var go=UnityEngine.Object.Instantiate(Prefab);go.name=PantelleriaScenario.Ships[index].name;
             go.GetComponent<CanopusReplacement>().BindRuntime();

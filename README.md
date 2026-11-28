@@ -1,5 +1,7 @@
 # Ironclads — Ferrol & Hampton Roads
 
+**Bouvet gunhouse paint (1.10.22-dev).** Charcoal side gunhouses, warmer light axial gunhouses and subdued painted-roof highlights, informed by period photographic tonal contrast. Geometry stays at 161,959 vertices and 940 mesh components. Launch `./Start-Ironclads.ps1 -Pantelleria`; select France / French 3rd / Bouvet. [Paint interpretation, model and sources](Documentation/Bouvet-Replacement-Prototype.md).
+
 **Operational campaign desk (1.10.18-dev).** H hides/restores the UI for full-window map shots. Revised KS guides: 25 named ships, 31 support-resource groups, another fourfold ship-marker mesh increase, and preserved NLCD 2021 map colors. Launch `./Start-Ironclads.ps1 -Campaign`. [Geography and visual update](Documentation/Campaign-Geography.md).
 
 **Canopus replacement prototype (1.10.15-dev, additional fittings).** An independent swap-in prefab for Canopus, with a class-specific silhouette, inferred underwater form, revised casemates and early-appearance upperworks. Compare it with the previous model in the Fleet controls; Ocean remains the original model. `./Start-Ironclads.ps1 -Pantelleria` selects the prototype build. [Model, sources and comparison](Documentation/Canopus-Replacement-Prototype.md).

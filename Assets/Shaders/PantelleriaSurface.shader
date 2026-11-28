@@ -4,6 +4,8 @@ Shader "Ironclads/Pantelleria Surface"
   _Color("Paint tint",Color)=(.30,.33,.35,1)
   _Metallic("Metallic",Range(0,1))=.12
   _Glossiness("Smoothness",Range(0,1))=.28
+  _RoofDimming("Upward paint darkening",Range(0,.5))=0
+  _RoofMatte("Upward smoothness reduction",Range(0,.3))=0
   _FinishKind("Paint 0, funnel 1",Float)=0
   _DeckHeight("Weather deck height",Float)=4.8
  }
@@ -13,7 +15,7 @@ Shader "Ironclads/Pantelleria Surface"
   #pragma surface surf Standard fullforwardshadows vertex:vert addshadow
   #pragma target 3.0
   struct Input {float3 localPos;float3 localNormal;};
-  fixed4 _Color;half _Metallic,_Glossiness;float _FinishKind,_DeckHeight,_HullPass,_FinishSeed;
+  fixed4 _Color;half _Metallic,_Glossiness,_RoofDimming,_RoofMatte;float _FinishKind,_DeckHeight,_HullPass,_FinishSeed;
   float4 _WeatherProfile;float _PantelleriaRain,_PantelleriaAgeDays;
   void vert(inout appdata_full v,out Input o){UNITY_INITIALIZE_OUTPUT(Input,o);o.localPos=v.vertex.xyz;o.localNormal=v.normal;}
   float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
@@ -51,9 +53,12 @@ Shader "Ironclads/Pantelleria Surface"
     tint=lerp(tint,float3(.59,.59,.54),salt);
     tint*=lerp(.78,1,smoothstep(-.7,.8,p.y));
    }
+   // Optional painted-roof finish. Zero defaults preserve existing fleet materials.
+   float roof=smoothstep(.55,.95,IN.localNormal.y);
+   tint*=1-_RoofDimming*roof;
    float wet=saturate(_PantelleriaRain)*(.5+.25*broad);
    o.Albedo=tint*(1-wet*.13);o.Metallic=_Metallic;
-   o.Smoothness=clamp(_Glossiness+(fine-.5)*.12-weather*.3+wet*.19,.09,.53);
+   o.Smoothness=clamp(_Glossiness+(fine-.5)*.12-weather*.3+wet*.19-_RoofMatte*roof,.09,.53);
   }
   ENDCG
  }

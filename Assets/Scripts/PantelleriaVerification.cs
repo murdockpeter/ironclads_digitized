@@ -59,6 +59,22 @@ namespace Ironclads
             scene.target=main.Muzzle;scene.distance=18;scene.pitch=5;scene.yaw=Mathf.Atan2(main.Direction.x,main.Direction.z)*Mathf.Rad2Deg+180;scene.SetCamera();yield return Capture("canopus-prototype-muzzle");
             if(!preference)scene.SelectCanopusModel(false,false);
         }
+        IEnumerator ReviewBouvet(MaritimeScene scene) {
+            bool pref=PantelleriaModels.BouvetEnabled;string state=JsonUtility.ToJson(scene.scenario);var neighbor=scene.vessels[25];var canopus=scene.vessels[0];
+            scene.SelectBouvetModel(true,false);Check(scene.vessels[24].GetComponent<BouvetReplacement>()!=null,"Bouvet replacement loads");
+            scene.Focus(24);scene.target=scene.scenario.ships[24].Position+Vector3.up*12;scene.yaw=scene.scenario.ships[24].heading-90;scene.pitch=4;scene.distance=175;scene.SetCamera();scene.UpdateWorld();yield return new WaitForSeconds(.4f);yield return Capture("bouvet-prototype-broadside");
+            int rigging=NavalColours.RiggingMode;bool overlay=scene.showOverlay;NavalColours.SelectRiggingMode(0,false);scene.showOverlay=false;scene.distance=130;scene.SetCamera();scene.UpdateWorld();yield return Capture("bouvet-early-profile-clean");scene.yaw=scene.scenario.ships[24].heading-120;scene.pitch=8;scene.SetCamera();yield return Capture("bouvet-early-bow-quarter-clean");scene.distance=175;NavalColours.SelectRiggingMode(rigging,false);scene.showOverlay=overlay;scene.UpdateWorld();
+            scene.yaw=scene.scenario.ships[24].heading-45;scene.pitch=24;scene.SetCamera();yield return Capture("bouvet-prototype-quarter");
+            scene.yaw=scene.scenario.ships[24].heading+180;scene.pitch=14;scene.SetCamera();yield return Capture("bouvet-prototype-bow");
+            scene.yaw=scene.scenario.ships[24].heading;scene.SetCamera();yield return Capture("bouvet-prototype-stern");
+            scene.pitch=78;scene.SetCamera();yield return Capture("bouvet-prototype-plan");
+            scene.yaw=scene.scenario.ships[24].heading-70;scene.pitch=22;scene.SetCamera();yield return Capture("bouvet-prototype-comparison");
+            scene.SelectBouvetModel(false,false);yield return new WaitForSeconds(.3f);yield return Capture("bouvet-previous-comparison");Check(scene.vessels[24].GetComponent<PantelleriaReplacement>()==null,"Bouvet previous model restores");
+            scene.SelectBouvetModel(true,false);Check(scene.vessels[25]==neighbor&&scene.vessels[0]==canopus&&JsonUtility.ToJson(scene.scenario)==state,"Bouvet swap preserves Canopus, Charles Martel and operational state");
+            scene.target=scene.scenario.ships[24].Position+Quaternion.Euler(0,scene.scenario.ships[24].heading,0)*new Vector3(7.1f,8.2f,0);scene.distance=32;scene.pitch=18;scene.SetCamera();yield return Capture("bouvet-wing-gunhouse");
+            var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(24,2);Check(battery.Length>0&&fx.FireLocal(24,2),"Bouvet active battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"Bouvet salvo uses all bound battery muzzles");fx.Clear();
+            if(!pref)scene.SelectBouvetModel(false,false);
+        }
         IEnumerator Start()
         {
             var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-verify-pantelleria");output=args[index+1];Directory.CreateDirectory(output);yield return new WaitForSeconds(1);
@@ -67,9 +83,10 @@ namespace Ironclads
             Check(scene.vessels.All(v=>v.GetComponent<NavalColours>()!=null)&&scene.vessels.Sum(v=>v.GetComponent<NavalColours>().GetComponentsInChildren<Renderer>(true).Count(r=>r.sharedMaterial.shader.name=="Ironclads/Naval Cloth"&&!v.GetComponent<NavalColours>().IsRigging(r.transform)))==84,"84 national ensigns and commissioning pennants");
             int savedRigging=NavalColours.RiggingMode;
             if(PantelleriaModels.CanopusAvailable)yield return ReviewCanopus(scene);
+            if(PantelleriaModels.BouvetAvailable)yield return ReviewBouvet(scene);
             yield return ReviewWeather(scene);
             yield return ReviewSeas(scene);
-            Check(scene.vessels.All(v=>v.GetComponent<CanopusReplacement>()!=null?v.transform.Find("Fixed fittings")!=null&&v.transform.Find("Fixed fittings").GetComponentsInChildren<MeshFilter>().Length>0:v.transform.Find(Shipwright.PantelleriaCloseDetailsName)!=null),"close-up fittings geometry on all 42 ships including the replacement");
+            Check(scene.vessels.All(v=>v.GetComponent<PantelleriaReplacement>()!=null?v.transform.Find("Fixed fittings")!=null&&v.transform.Find("Fixed fittings").GetComponentsInChildren<MeshFilter>().Length>0:v.transform.Find(Shipwright.PantelleriaCloseDetailsName)!=null),"close-up fittings geometry on all 42 ships including the replacement");
             scene.Focus(0);scene.target=scene.scenario.ships[0].Position+Quaternion.Euler(0,scene.scenario.ships[0].heading,0)*new Vector3(0,8,PantelleriaScenario.Ships[0].model.length*.19f);scene.distance=28;scene.pitch=32;scene.SetCamera();yield return Capture("bridge-fittings");
             scene.target=scene.scenario.ships[0].Position+Quaternion.Euler(0,scene.scenario.ships[0].heading,0)*new Vector3(0,5,PantelleriaScenario.Ships[0].model.length*.39f);scene.distance=22;scene.pitch=42;scene.SetCamera();yield return Capture("foredeck-fittings");
             scene.target=scene.scenario.ships[0].Position+Quaternion.Euler(0,scene.scenario.ships[0].heading,0)*new Vector3(1.5f,5.1f,PantelleriaScenario.Ships[0].model.length*.425f);scene.distance=6;scene.pitch=48;scene.SetCamera();yield return Capture("anchor-chain-detail");
@@ -109,7 +126,7 @@ namespace Ironclads
             scene.selected=41;float heading=scene.scenario.ships[41].heading;Check(naval.AdvanceTurn(41,45,false)&&scene.scenario.ships[41].heading!=heading,"bridge turn last ship");
             var p=scene.scenario.ships[0].Position;scene.scenario.pantelleria.damagePercent[41]=51;scene.scenario.pantelleria.divisionOrders[13]="Runtime final division order";var copy=Scenario.Parse(JsonUtility.ToJson(scene.scenario));Check(copy.pantelleria.damagePercent[41]==51&&copy.pantelleria.divisionOrders[13].Length>0,"result and order persistence");
             scene.Focus(0);scene.pitch=14;scene.distance=240;scene.SetCamera();yield return new WaitForSeconds(6);yield return Capture("sustained-exhaust");
-            int expected=0;foreach(int i in new[]{0,13,21,34,41}){expected+=fx.Battery(i,2).Length;Check(fx.FireLocal(i,2),"salvo "+i);}float salvoDeadline=Time.realtimeSinceStartup+15;while(fx.ShotsFired<expected&&Time.realtimeSinceStartup<salvoDeadline)yield return null;Check(fx.ShotsFired==expected,"all sampled national batteries discharge from real muzzles");
+            int expected=fx.ShotsFired;foreach(int i in new[]{0,13,21,34,41}){expected+=fx.Battery(i,2).Length;Check(fx.FireLocal(i,2),"salvo "+i);}float salvoDeadline=Time.realtimeSinceStartup+15;while(fx.ShotsFired<expected&&Time.realtimeSinceStartup<salvoDeadline)yield return null;Check(fx.ShotsFired==expected,"all sampled national batteries discharge from real muzzles");
             Check(naval.ExhaustCount==PantelleriaScenario.Ships.Sum(v=>v.model.funnels),"all fleet funnels attached");fx.Clear();
             scene.scenario.pantelleria.sunk[41]=true;scene.UpdateWorld();Check(!scene.vessels[41].gameObject.activeSelf&&!naval.Move(41,1)&&fx.Battery(41,2).Length==0,"sunk status disables model, movement and fire");scene.scenario.pantelleria.sunk[41]=false;scene.UpdateWorld();
             scene.Overview();yield return Capture("fleet-overview");

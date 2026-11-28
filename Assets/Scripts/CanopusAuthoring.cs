@@ -82,7 +82,7 @@ namespace Ironclads
             CanopusCloseFittings(root,d,upper,buff);
             return root.gameObject;
         }
-        static void CanopusCloseFittings(Transform root,CanopusHullData d,Material upper,Material buff)
+        static void CanopusCloseFittings(Transform root,ReplacementHullDefinition d,Material upper,Material buff)
         {
             // Additional interpreted fittings, not a claim of verified 1901 placement.
             var detail=new GameObject("Canopus close fittings").transform;detail.SetParent(root,false);
@@ -121,14 +121,14 @@ namespace Ironclads
         {
             for(int i=0;i<=sections;i++){var p=Vector3.Lerp(a,b,i/(float)sections);BattleRod(root,"Guard stanchion",p,p+Vector3.up*.9f,.03f,paint,sides:3);if(i<sections){var q=Vector3.Lerp(a,b,(i+1)/(float)sections);foreach(float h in new[]{.45f,.9f})BattleRod(root,"Guard wire",p+Vector3.up*h,q+Vector3.up*h,.025f,paint,sides:3);}}
         }
-        static void CanopusTurret(Transform root,CanopusHullData d,float z,int group,Material paint)
+        static void CanopusTurret(Transform root,ReplacementHullDefinition d,float z,int group,Material paint)
         {
             var turret=new GameObject(group==0?"Canopus forward twin turret":"Canopus after twin turret").transform;turret.SetParent(root,false);turret.localPosition=new Vector3(0,d.DeckHeight(z)+.1f,z);turret.localRotation=Quaternion.Euler(0,group==0?0:180,0);turret.gameObject.AddComponent<TurretAssembly>();turret.gameObject.AddComponent<CruiserTurret>().group=group;
             BattleRod(turret,"Barbette foundation",Vector3.down*.14f,Vector3.up*.9f,3.4f,paint,sides:32);BattleGunhouse(turret,3.4f,paint);BattleTurretDetails(turret,3.4f,false,paint);
             foreach(int side in new[]{-1,1})BattleGun(turret,new Vector3(side*.70f,1.7f,2.15f),Vector3.forward,.305f,group);
             Combine(turret,12);
         }
-        static void CanopusLoft(Transform root,CanopusHullData d,Material paint)
+        static void CanopusLoft(Transform root,ReplacementHullDefinition d,Material paint)
         {
             const int stations=256,rings=64;var v=new List<Vector3>();var t=new List<int>();var dv=new List<Vector3>();var dt=new List<int>();var uv=new List<Vector2>();
             for(int i=0;i<=stations;i++) {

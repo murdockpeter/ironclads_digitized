@@ -14,6 +14,19 @@ The first [Canopus swap-in prefab](Canopus-Replacement-Prototype.md) uses an ind
 - [x] Bind gun mounts, turret pivots, exhaust, colours, weathering and hull contact to the replacement.
 - [ ] Replace inferred sections with verified lines and complete the dated configuration research.
 
+## Bouvet replacement prototype
+
+The [Bouvet replacement](Bouvet-Replacement-Prototype.md) adds an independent French hull, early silhouette and deck/gunhouse arrangement. Its body form is informed by a reproduced plan; numerical station offsets remain interpreted.
+
+- [x] Build a Bouvet-only saved prefab with an independent comparison switch.
+- [x] Register the period diagram, early photograph, illustration and body-plan reproduction.
+- [x] Retain eighteen operational muzzle slots, national colours, smoke, weathering and hull contact.
+- [x] Correct exaggerated funnel, bridge and gunhouse proportions against early photographic views; retain the early mast configuration.
+- [x] Raise the after deck according to the explicit April 1898 built-up-stern description; round the counter and open the central galleries.
+- [ ] Verify the raised stern dimensions and resolve conflicting low-stern imagery against an original as-fitted plan.
+- [x] Separate dark side-gunhouse and light axial-gunhouse finishes using period photographic tonal contrast; reduce painted-roof highlights.
+- [ ] Verify original offsets and the exact February 1901 fittings and paint, including the after axial gunhouse.
+
 ## Existing materials
 
 - [x] Inventory all 42 ships and their 24 current model assignments from [the scenario roster](../Assets/Scripts/PantelleriaScenario.cs).

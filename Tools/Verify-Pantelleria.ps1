@@ -1,4 +1,4 @@
-param([string]$OutputDirectory,[string]$BuildDirectory='Builds\Windows-Pantelleria')
+param([string]$OutputDirectory,[string]$BuildDirectory='Builds\Windows-Pantelleria',[ValidateRange(640,8192)][int]$ScreenWidth=1600,[ValidateRange(480,8192)][int]$ScreenHeight=1000)
 $ErrorActionPreference='Stop'
 $campaignRoot=Split-Path $PSScriptRoot
 if(-not $OutputDirectory){$OutputDirectory=Join-Path $campaignRoot 'Artifacts\Pantelleria\Runtime'}
@@ -20,7 +20,7 @@ public static class PantelleriaReviewWindow {
 }
 $campaignPlayer=Join-Path (Join-Path $campaignRoot $BuildDirectory) 'Ironclads.exe'
 
-$campaignArgs='-verify-pantelleria "'+$OutputDirectory+'" -screen-fullscreen 0 -screen-width 1600 -screen-height 1000 -logFile "'+$OutputDirectory+'\player.log"'
+$campaignArgs='-verify-pantelleria "'+$OutputDirectory+'" -screen-fullscreen 0 -screen-width '+$ScreenWidth+' -screen-height '+$ScreenHeight+' -logFile "'+$OutputDirectory+'\player.log"'
 $campaignProcess=Start-Process -FilePath $campaignPlayer -WorkingDirectory (Split-Path $campaignPlayer) -ArgumentList $campaignArgs -WindowStyle Hidden -PassThru
 # A hidden Unity window returns black screenshots. Render off-screen without taking focus.
 for($campaignAttempt=0;$campaignAttempt -lt 100;$campaignAttempt++){
