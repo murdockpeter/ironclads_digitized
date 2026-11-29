@@ -63,11 +63,25 @@ namespace Ironclads {
    BattleRod(fixedParts,"Heavy tubular military foremast",new Vector3(0,7,24),new Vector3(0,25,24),.78f,pale,.48f,sides:40);
    BouvetCone(fixedParts,"Upper gallery underside",new Vector3(0,12.0f,24),new Vector3(0,13.0f,24),1.1f,3.1f,pale,.70f);
    BouvetBridgeGallery(fixedParts,24,13,3.1f,2.2f,pale);
+   Box(fixedParts,"Upper bridge chartroom",new Vector3(0,14.05f,24.2f),new Vector3(3.6f,1.6f,3.0f),pale);
+   Box(fixedParts,"Upper chartroom glazing",new Vector3(0,14.25f,25.73f),new Vector3(3.15f,.6f,.045f),Black);
+   for(int i=0;i<5;i++)Box(fixedParts,"Upper chartroom mullion",new Vector3(-1.5f+i*.75f,14.25f,25.77f),new Vector3(.055f,.65f,.06f),pale);
+   BouvetBridgeGallery(fixedParts,24,14.85f,3.6f,2.6f,pale);
+   foreach(int side in new[]{-1,1}) {
+    BattleRod(fixedParts,"Upper bridge wing brace",new Vector3(side*1.6f,13.2f,24),new Vector3(side*3.3f,14.85f,24),.085f,pale,sides:8);
+    foreach(float offset in new[]{-.30f,.30f})BattleRod(fixedParts,"Companionway stringer",new Vector3(side*3.8f+offset,6.94f,19.5f),new Vector3(side*3.8f+offset,9.24f,22.5f),.065f,pale,sides:6);
+   }
    foreach(float y in new[]{18.5f,23.5f}) {
     float radius=y<20?2.3f:1.55f;
     BouvetCone(fixedParts,"Shallow military platform underside",new Vector3(0,y-.7f,24),new Vector3(0,y,24),.55f,radius,pale);
     BattleRod(fixedParts,"Forward military platform",new Vector3(0,y,24),new Vector3(0,y+.18f,24),radius,pale,sides:40);
-    BouvetRoundRail(fixedParts,24,y+.19f,radius-.06f,24,pale);
+    if(y<20) {
+     // Separate screens leave open embrasures, rather than a single opaque tub.
+     for(int i=0;i<8;i++) {
+      float a=i*45*Mathf.Deg2Rad;var panel=Box(fixedParts,"Military top protective screen",new Vector3(Mathf.Sin(a)*(radius-.09f),y+.65f,24+Mathf.Cos(a)*(radius-.09f)),new Vector3(1.3f,.9f,.10f),pale);
+      panel.transform.localRotation=Quaternion.Euler(0,i*45,0);
+     }
+    }else BouvetRoundRail(fixedParts,24,y+.19f,radius-.06f,24,pale);
    }
    BattleRod(fixedParts,"Fore topmast",new Vector3(0,23,24),new Vector3(0,40,24),.18f,pale,.07f,sides:24);
    foreach(float y in new[]{26f,31f})BattleRod(fixedParts,"Fore signal yard",new Vector3(-4,y,24),new Vector3(4,y,24),.08f,Iron,sides:10);
@@ -75,7 +89,7 @@ namespace Ironclads {
    BattleRod(fixedParts,"Fore searchlight housing",new Vector3(0,24.6f,24),new Vector3(0,24.6f,24.7f),.40f,pale,sides:20);
    BattleRod(fixedParts,"Fore searchlight lens",new Vector3(0,24.6f,24.71f),new Vector3(0,24.6f,24.74f),.33f,White,sides:20);
    float afterDeck=d.DeckHeight(-30);
-   foreach(int side in new[]{-1,1})foreach(float dz in new[]{-2f,2f})BattleRod(fixedParts,"After bridge column",new Vector3(side*2.5f,d.DeckHeight(-30+dz),-30+dz),new Vector3(side*2.5f,9,-30+dz),.13f,pale,sides:12);
+   foreach(int side in new[]{-1,1})foreach(float dz in new[]{-2f,2f})BattleRod(fixedParts,"After bridge column",new Vector3(side*3.2f,d.DeckHeight(-30+dz),-30+dz),new Vector3(side*3.2f,9,-30+dz),.13f,pale,sides:12);
    Box(fixedParts,"After bridge",new Vector3(0,9.1f,-30),new Vector3(7.3f,.2f,5),pale);
    BattleRod(fixedParts,"Slender after military mast",new Vector3(0,afterDeck,-30),new Vector3(0,30,-30),.25f,pale,.10f,sides:24);
    BattleRod(fixedParts,"After fighting top",new Vector3(0,18.5f,-30),new Vector3(0,18.85f,-30),1.35f,pale,sides:32);BouvetRoundRail(fixedParts,-30,18.86f,1.28f,18,pale);
@@ -95,17 +109,24 @@ namespace Ironclads {
     }
     var outlet=new GameObject("Coal exhaust outlet").transform;outlet.SetParent(root,false);outlet.localPosition=new Vector3(0,top+.15f,z);outlet.gameObject.AddComponent<CruiserFunnel>();
    }
-   BouvetTurret(root,"Forward 305 mm",new Vector3(0,d.DeckHeight(39)+.05f,39),3.2f,.305f,0,0,lightArmor,true);
-   BouvetTurret(root,"After 305 mm",new Vector3(0,d.DeckHeight(-42)+.05f,-42),3.1f,.305f,3,180,lightArmor,true);
+   float foreZ=BouvetReplacement.ForeGunZ,aftZ=BouvetReplacement.AfterGunZ,wingZ=BouvetReplacement.WingGunZ;
+   float foreBase=BouvetReplacement.ForeGunHeight-BouvetReplacement.HeavyHouseAxis;
+   float otherBase=BouvetReplacement.OtherHeavyHeight-BouvetReplacement.HeavyHouseAxis;
+   BouvetTurret(root,"Forward 305 mm",new Vector3(0,foreBase,foreZ),3.2f,.305f,0,0,lightArmor,true);
+   BouvetTurret(root,"After 305 mm",new Vector3(0,otherBase,aftZ),3.1f,.305f,3,180,lightArmor,true);
    foreach(int side in new[]{-1,1}) {
-    BouvetSponson(fixedParts,d,"Wing barbette hull apron",side,7.1f,0,4.8f,7.0f,2.8f,hull);
-    BouvetTurret(root,"Wing 274 mm",new Vector3(side*7.1f,7.0f,0),2.8f,.2744f,side,side*90,darkArmor,false);
+    float wingX=BouvetReplacement.WingGunX;
+    BattleRod(fixedParts,"Balanced wing armored pillar",new Vector3(side*wingX,2.4f,wingZ),new Vector3(side*wingX,otherBase-.65f,wingZ),1.0f,darkArmor,sides:24);
+    BouvetCone(fixedParts,"Balanced wing shallow pedestal cap",new Vector3(side*wingX,otherBase-.70f,wingZ),new Vector3(side*wingX,otherBase,wingZ),1.0f,2.6f,darkArmor);
+    BouvetTurret(root,"Wing 274 mm",new Vector3(side*wingX,otherBase,wingZ),2.6f,.2744f,side,side*90,darkArmor,false);
     foreach(int end in new[]{-1,1}) {
-     float z=end>0?29:-28,level=d.DeckHeight(z)+.1f,x=end>0?6.9f:7.1f;
-     BouvetSponson(fixedParts,d,"Upper secondary hull apron",side,x,z,level-1.5f,level,1.55f,hull);
-     BouvetTurret(root,"Upper 138 mm",new Vector3(side*x,level,z),1.5f,.1386f,side,side*90,darkArmor,false);
-     float lowerZ=end>0?22:-22;BouvetSponson(fixedParts,d,"Lower secondary hull apron",side,8.5f,lowerZ,2.7f,3.7f,1.5f,hull);
-     BouvetTurret(root,"Lower 138 mm",new Vector3(side*8.5f,3.7f,lowerZ),1.45f,.1386f,side,side*90,darkArmor,false);
+     // Jane's plan shows an end pair and four smaller guns flanking the wing nest.
+     // Only the heavy-gun axis heights are explicitly dimensioned on the page.
+     float z=end>0?29:-43,level=end>0?5.8f:3.7f,x=end>0?6.9f:8.3f;
+     BouvetSponson(fixedParts,d,"End secondary hull apron",side,x,z,level-1.3f,level,1.55f,hull);
+     BouvetTurret(root,"End 138 mm",new Vector3(side*x,level,z),1.5f,.1386f,side,side*90,darkArmor,false);
+     float lowerZ=wingZ+end*6.5f;BouvetSponson(fixedParts,d,"Amidship secondary hull apron",side,8.7f,lowerZ,2.7f,3.7f,1.5f,hull);
+     BouvetTurret(root,"Amidship 138 mm",new Vector3(side*8.7f,3.7f,lowerZ),1.45f,.1386f,side,side*90,darkArmor,false);
     }
     // Keep the existing six representative light mounts and eighteen active slots.
     for(int i=0;i<3;i++){float z=-16+i*16;Box(fixedParts,"Light gun platform",new Vector3(side*4.1f,10.1f,z),new Vector3(2.4f,.18f,2.8f),pale);BattleRod(fixedParts,"Light gun platform brace",new Vector3(side*3.2f,8,z),new Vector3(side*5.0f,10.05f,z),.10f,pale,sides:12);BattleGun(fixedParts,new Vector3(side*4.3f,11,z),Vector3.right*side,.047f,side,.9f,pale);}

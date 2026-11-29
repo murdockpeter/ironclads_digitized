@@ -22,8 +22,13 @@ The [Bouvet replacement](Bouvet-Replacement-Prototype.md) adds an independent Fr
 - [x] Register the period diagram, early photograph, illustration and body-plan reproduction.
 - [x] Retain eighteen operational muzzle slots, national colours, smoke, weathering and hull contact.
 - [x] Correct exaggerated funnel, bridge and gunhouse proportions against early photographic views; retain the early mast configuration.
-- [x] Raise the after deck according to the explicit April 1898 built-up-stern description; round the counter and open the central galleries.
-- [ ] Verify the raised stern dimensions and resolve conflicting low-stern imagery against an original as-fitted plan.
+- [x] Round the counter and open the central galleries; calibrate the quarterdeck to the supplied Jane's heavy-gun heights.
+- [ ] Verify quarterdeck sections, source loading condition and differing stern descriptions against an original as-fitted plan.
+- [x] Archive the user-supplied Jane's page 95 and compare its explicit dimensions and gun-height notes.
+- [x] Match the approximate Jane's 28-ft bow and 21-ft after/wing heavy-gun axes; revise the quarterdeck and wing foundations together.
+- [x] Set the visual waterline span to Jane's 397 ft; retain explicitly inferred endpoints and synchronized contact data.
+- [x] Refine bridge gallery tiers and side-turret supports using the page's close-ups and schematic plan.
+- [ ] Verify exact horizontal placements and secondary-gun levels with scaled as-fitted drawings.
 - [x] Separate dark side-gunhouse and light axial-gunhouse finishes using period photographic tonal contrast; reduce painted-roof highlights.
 - [ ] Verify original offsets and the exact February 1901 fittings and paint, including the after axial gunhouse.
 

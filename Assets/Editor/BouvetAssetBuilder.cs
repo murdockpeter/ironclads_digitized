@@ -102,7 +102,18 @@ namespace Ironclads.Editor
                 Check(body.Where(m=>m.GetComponent<MeshRenderer>().sharedMaterial.shader.name!="Ironclads/Naval Cloth").All(m=>EditorUtility.IsPersistent(m.sharedMesh)),"saved mesh assets used at runtime");
                 var mid=hull.vertices.Where(v=>Mathf.Abs(v.z)<.3f).ToArray();float water=mid.Where(v=>Mathf.Abs(v.y)<.01f).Max(v=>Mathf.Abs(v.x)),deck=mid.Where(v=>v.y>d.DeckHeight(0)-.1f).Max(v=>Mathf.Abs(v.x));Check(deck<water*.72f,"actual hull has pronounced tumblehome");
                 var collider=go.transform.Find("Bouvet distinct tumblehome hull").gameObject.AddComponent<MeshCollider>();collider.sharedMesh=hull;
-                foreach(int end in new[]{-1,1})foreach(float x in new[]{-.25f,.25f})foreach(float y in new[]{.5f,1.5f,3f,5f,6f})Check(collider.Raycast(new Ray(new Vector3(x,y,end*(d.loa*.5f+10)),Vector3.back*end),out var hit,25)&&hit.normal.z*end>0,"closed outward-facing stem/counter "+end+" "+y);
+                foreach(int end in new[]{-1,1})foreach(float x in new[]{-.25f,.25f})foreach(float fraction in new[]{.10f,.25f,.5f,.75f,.9f}){float y=d.deckY[end<0?0:20]*fraction;Check(collider.Raycast(new Ray(new Vector3(x,y,end*(d.loa*.5f+10)),Vector3.back*end),out var hit,25)&&hit.normal.z*end>0,"closed outward-facing stem/counter "+end+" "+y);}
+                Check(Mathf.Abs(d.waterlineFore-d.waterlineAft-397*.3048f)<.001f,"Jane 397-foot waterline span");
+                var janeRows=new List<string>{"quantity,reference_m,model_m,x_m,z_m",FormattableString.Invariant($"Waterline length,{397*.3048f:F4},{d.waterlineFore-d.waterlineAft:F4},,")};
+                var heavy=go.GetComponentsInChildren<TurretAssembly>().Where(a=>a.name.Contains("305 mm")||a.name.Contains("274 mm")).ToArray();
+                foreach(var assembly in heavy) {
+                    var gun=assembly.GetComponentInChildren<GunMount>();float expected=assembly.name.StartsWith("Forward")?28*.3048f:21*.3048f;
+                    Check(Mathf.Abs(gun.Muzzle.y-expected)<.02f,"Jane heavy gun axis height "+assembly.name);
+                    string label=assembly.name+(assembly.name.Contains("274 mm")?(assembly.transform.localPosition.x<0?" port":" starboard"):"");
+                    janeRows.Add(FormattableString.Invariant($"{label},{expected:F4},{gun.Muzzle.y:F4},{gun.Muzzle.x:F4},{gun.Muzzle.z:F4}"));
+                    Check(!collider.Raycast(new Ray(gun.Muzzle,gun.Direction),out var barrelHit,2),"heavy muzzle clears the hull "+assembly.name);
+                }
+                File.WriteAllLines("Artifacts/Pantelleria/Bouvet/janes-measurements.csv",janeRows);
                 UnityEngine.Object.DestroyImmediate(collider);
                 foreach(var turret in go.GetComponentsInChildren<CruiserTurret>()){float z=turret.transform.localPosition.z;float bottom=turret.GetComponentsInChildren<MeshFilter>().SelectMany(m=>m.sharedMesh.vertices.Select(v=>go.transform.InverseTransformPoint(m.transform.TransformPoint(v)).y)).Min();Check(bottom<=d.DeckHeight(z)+.05f&&bottom>=d.DeckHeight(z)-.2f,"main barbette meets its deck");}
                 var colours=go.GetComponent<NavalColours>();Check(colours.Nation==2&&Mathf.Abs(colours.Pennant.localPosition.z-24)<.001f&&Mathf.Abs(colours.Ensign.localPosition.z+30)<.001f,"French colours and distinct mast anchors");

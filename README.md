@@ -1,6 +1,6 @@
 # Ironclads — Ferrol & Hampton Roads
 
-**Bouvet gunhouse paint (1.10.22-dev).** Charcoal side gunhouses, warmer light axial gunhouses and subdued painted-roof highlights, informed by period photographic tonal contrast. Geometry stays at 161,959 vertices and 940 mesh components. Launch `./Start-Ironclads.ps1 -Pantelleria`; select France / French 3rd / Bouvet. [Paint interpretation, model and sources](Documentation/Bouvet-Replacement-Prototype.md).
+**Bouvet Jane's reference revision (1.10.23-dev).** The supplied page guides a 121.01 m waterline, 8.53 m bow gun axis and 6.40 m aft/wing axes, with a revised quarterdeck, clustered amidship guns and stacked bridge galleries. Mixed gunhouse paint is retained. 161,965 vertices and 946 mesh components. Launch `./Start-Ironclads.ps1 -Pantelleria`; select France / French 3rd / Bouvet. [Measurements, model and source limits](Documentation/Bouvet-Replacement-Prototype.md).
 
 **Operational campaign desk (1.10.18-dev).** H hides/restores the UI for full-window map shots. Revised KS guides: 25 named ships, 31 support-resource groups, another fourfold ship-marker mesh increase, and preserved NLCD 2021 map colors. Launch `./Start-Ironclads.ps1 -Campaign`. [Geography and visual update](Documentation/Campaign-Geography.md).
 

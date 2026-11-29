@@ -71,7 +71,7 @@ namespace Ironclads
             scene.yaw=scene.scenario.ships[24].heading-70;scene.pitch=22;scene.SetCamera();yield return Capture("bouvet-prototype-comparison");
             scene.SelectBouvetModel(false,false);yield return new WaitForSeconds(.3f);yield return Capture("bouvet-previous-comparison");Check(scene.vessels[24].GetComponent<PantelleriaReplacement>()==null,"Bouvet previous model restores");
             scene.SelectBouvetModel(true,false);Check(scene.vessels[25]==neighbor&&scene.vessels[0]==canopus&&JsonUtility.ToJson(scene.scenario)==state,"Bouvet swap preserves Canopus, Charles Martel and operational state");
-            scene.target=scene.scenario.ships[24].Position+Quaternion.Euler(0,scene.scenario.ships[24].heading,0)*new Vector3(7.1f,8.2f,0);scene.distance=32;scene.pitch=18;scene.SetCamera();yield return Capture("bouvet-wing-gunhouse");
+            scene.target=scene.scenario.ships[24].Position+Quaternion.Euler(0,scene.scenario.ships[24].heading,0)*new Vector3(BouvetReplacement.WingGunX,BouvetReplacement.OtherHeavyHeight,BouvetReplacement.WingGunZ);scene.distance=32;scene.pitch=18;scene.SetCamera();yield return Capture("bouvet-wing-gunhouse");
             var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(24,2);Check(battery.Length>0&&fx.FireLocal(24,2),"Bouvet active battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"Bouvet salvo uses all bound battery muzzles");fx.Clear();
             if(!pref)scene.SelectBouvetModel(false,false);
         }

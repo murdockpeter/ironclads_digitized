@@ -2,6 +2,11 @@ using UnityEngine;
 namespace Ironclads {
  public sealed class BouvetReplacement : PantelleriaReplacement {
   public string modelId="bouvet-1901-prototype",evidence="period silhouette and body-plan informed; offsets and fittings partly inferred";
+  // Jane's user-supplied p95 gives approximate heights; horizontal placement is
+  // interpreted from its schematic plan rather than a surveyed offset drawing.
+  public const float ForeGunHeight=28*.3048f,OtherHeavyHeight=21*.3048f;
+  public const float ForeGunZ=36,AfterGunZ=-34,WingGunZ=8,WingGunX=8.1f;
+  public const float HeavyHouseAxis=2.45f*.61f;
   static ReplacementHullDefinition data;
   public static ReplacementHullDefinition Definition=>data??(data=JsonUtility.FromJson<ReplacementHullDefinition>(Resources.Load<TextAsset>("PantelleriaReplacements/BouvetDefinition").text));
   public override ReplacementHullDefinition Hull=>Definition;public override int ShipIndex=>24;

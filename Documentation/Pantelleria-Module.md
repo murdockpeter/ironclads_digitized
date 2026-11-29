@@ -1,4 +1,4 @@
-# Pantelleria — 1901, Canopus and Bouvet replacement prototypes (1.10.22-dev)
+# Pantelleria — 1901, Canopus and Bouvet replacement prototypes (1.10.23-dev)
 
 Historical hull replacement is tracked in the [research TODO](Pantelleria-Historical-Hulls-TODO.md) and [per-ship reference tracker](Pantelleria-Hull-Research.csv). The current 24 model variants are implementation groups to verify against drawings and individual ship configurations.
 
@@ -8,7 +8,7 @@ Launch the additional module with:
 .\Start-Ironclads.ps1 -Pantelleria
 ```
 
-Latest player: `Builds/Windows-Pantelleria-BouvetPaint/Ironclads.exe -pantelleria`. The [Canopus replacement prototype](Canopus-Replacement-Prototype.md) provides a separate visual asset with a same-ship comparison control. The [hull-contact and seas pass](Pantelleria-Seas.md) remains. The [individual weathering pass](Pantelleria-Weathering.md) remains. The [fourth detail pass](Pantelleria-Detail4.md), [close-up fittings pass](Pantelleria-Fittings.md), [second visual polish](Pantelleria-Polish2.md), [dressing lines and yardarm hoists](Pantelleria-Rigging-Flags.md), [gun-mount repair](Pantelleria-Gun-Mounts.md), [third detail pass](Pantelleria-Detail3.md) and animated national colours remain. The scenario is available from Scenarios and the Ulsan/Close Action module controls in this build. All existing modules, including the private Breakout campaign desk, remain available.
+Latest player: `Builds/Windows-Pantelleria-BouvetJanes/Ironclads.exe -pantelleria`. The [Canopus replacement prototype](Canopus-Replacement-Prototype.md) provides a separate visual asset with a same-ship comparison control. The [hull-contact and seas pass](Pantelleria-Seas.md) remains. The [individual weathering pass](Pantelleria-Weathering.md) remains. The [fourth detail pass](Pantelleria-Detail4.md), [close-up fittings pass](Pantelleria-Fittings.md), [second visual polish](Pantelleria-Polish2.md), [dressing lines and yardarm hoists](Pantelleria-Rigging-Flags.md), [gun-mount repair](Pantelleria-Gun-Mounts.md), [third detail pass](Pantelleria-Detail3.md) and animated national colours remain. The scenario is available from Scenarios and the Ulsan/Close Action module controls in this build. All existing modules, including the private Breakout campaign desk, remain available.
 
 ## Scenario and opening
 
@@ -66,7 +66,7 @@ The first upgrade's measured per-ship averages were **2.23× vertices and 2.08×
 
 The second upgrade is measured against the [retained first-detail baseline](Pantelleria-Detail1-Baseline.csv), rather than the original simple models. [Second-detail comparison](Pantelleria-Detail2-Comparison.csv) records each ship's new counts and ratios: averages **2.25× vertices and 1.98× render meshes** over detail pass 1. Individual vertex ratios are 2.15–2.31×; mesh ratios are 1.86–2.10×. Gun counts, muzzle groups, trainable assemblies, ship dimensions, table rules and protocol remain unchanged. Additional fittings represent plausible period equipment; exact class/refit placements remain provisional.
 
-Latest build: `Builds/Windows-Pantelleria-BouvetPaint/Ironclads.exe -pantelleria`, version 1.10.22-dev. The launcher prefers this build when present. All ships retain [animated national ensigns and commissioning pennants](Pantelleria-Flags.md), with wind/ship-velocity response and animation while the game clock is paused. Extra dressing/hoist flags are a local decorative display, not an encoded command. Earlier players remain available and can stay open; save their table before closing and load that same Pantelleria slot in the new player. These players share the existing save location.
+Latest build: `Builds/Windows-Pantelleria-BouvetJanes/Ironclads.exe -pantelleria`, version 1.10.23-dev. The launcher prefers this build when present. All ships retain [animated national ensigns and commissioning pennants](Pantelleria-Flags.md), with wind/ship-velocity response and animation while the game clock is paused. Extra dressing/hoist flags are a local decorative display, not an encoded command. Earlier players remain available and can stay open; save their table before closing and load that same Pantelleria slot in the new player. These players share the existing save location.
 
 Ocean normals now filter wave frequencies smaller than a screen pixel, and camera depth precision increases with overview distance to reduce striped water at fleet scale.
 
@@ -112,8 +112,8 @@ The underlying transport's former eight-peer cap has been raised to 31 guests. A
 Unity 6000.2.12f1:
 
 ```powershell
-& 'C:\Program Files\Unity\Hub\Editor\6000.2.12f1\Editor\Unity.exe' -batchmode -nographics -quit -projectPath (Get-Location).Path -executeMethod Ironclads.Editor.ProjectBuilder.DeliverPantelleriaBouvetPaint -logFile Artifacts/Pantelleria/build-bouvet-paint.log
-.\Tools\Verify-Pantelleria.ps1 -BuildDirectory Builds/Windows-Pantelleria-BouvetPaint -OutputDirectory Artifacts/Pantelleria/Bouvet/Runtime-Paint
+& 'C:\Program Files\Unity\Hub\Editor\6000.2.12f1\Editor\Unity.exe' -batchmode -nographics -quit -projectPath (Get-Location).Path -executeMethod Ironclads.Editor.ProjectBuilder.DeliverPantelleriaBouvetJanes -logFile Artifacts/Pantelleria/build-bouvet-janes-final.log
+.\Tools\Verify-Pantelleria.ps1 -BuildDirectory Builds/Windows-Pantelleria-BouvetJanes -OutputDirectory Artifacts/Pantelleria/Bouvet/Runtime-Janes
 ```
 
 Editor checks cover national counts, all opening bearings/ranges, every model/battery/funnel, detail budgets against preserved mesh/vertex baselines, 42-ship persistence, result/orders serialization, final-slot protocol bounds and existing-module parsing. The original delivery also passed ten simultaneous loopback peers and three-player live lobby verification; the detail build retains protocol 10.
@@ -121,4 +121,4 @@ Editor checks cover national counts, all opening bearings/ranges, every model/ba
 Standalone checks move all 42 ships and fourteen divisions; verify plot/apply behavior, atomic group rejection, clock separation, bridge turning, save/load and sunk-state controls; fire samples from all four nations; verify every funnel; capture fleet/ship/gunnery/ledger views; and switch through Ulsan, Stonewall and Ferrol. Real multi-process lobby verification exercises assignments, readiness, commands, last-slot orders/salvos, control transfers, reconnect and scenario switching. Reports and screenshots are in `Artifacts/Pantelleria` and `Artifacts/Lobby`.
 
 
-Bouvet has a separate [source-informed replacement prototype](Bouvet-Replacement-Prototype.md). Select France / French 3rd / Bouvet and use Inspect selected ship or the same-ship comparison button. The saved model has 161,959 vertices and 940 mesh components on the usual basis: national colours included, decorative hoists excluded. The structural model retains its early mast arrangement, raised stern, open galleries and blended gun-support aprons. The paint pass separates charcoal side gunhouses from lighter axial mounts and reduces roof highlights; exact pigments and the after axial finish remain unverified. Original hull offsets and exact 1901 fine fittings remain unverified. Other French ships retain their generated models. Canopus retains its independent replacement and comparison control.
+Bouvet has a separate [source-informed replacement prototype](Bouvet-Replacement-Prototype.md). Select France / French 3rd / Bouvet and use Inspect selected ship or the same-ship comparison button. The saved model has 161,965 vertices and 946 mesh components on the usual basis: national colours included, decorative hoists excluded. The supplied Jane's page guides the longer waterline, lower after/wing gun levels, revised quarterdeck, clustered amidship mounts and additional bridge tier. Horizontal placements and fine hull sections remain interpreted. The paint pass separates charcoal side gunhouses from lighter axial mounts and reduces roof highlights; exact pigments and the after axial finish remain unverified. Original hull offsets and exact 1901 fine fittings remain unverified. Other French ships retain their generated models. Canopus retains its independent replacement and comparison control.
