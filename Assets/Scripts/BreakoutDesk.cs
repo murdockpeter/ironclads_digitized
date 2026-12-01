@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace Ironclads
 {
+    public enum CampaignMapFilter { All, Union, Confederate }
     public class BreakoutDesk : MonoBehaviour
     {
         public BreakoutCampaign state;
@@ -16,6 +17,21 @@ namespace Ironclads
         public bool suppressAutosave;
         public bool TextInputFocused {get;private set;}
         public bool UIVisible {get;private set;}=true;
+        public CampaignMapFilter MapFilter {get;private set;}
+        public bool SideVisible(CampaignSide side)=>MapFilter==CampaignMapFilter.All||(int)MapFilter==(int)side+1;
+        public bool MarkerVisible(int index)=>state!=null&&index>=0&&index<state.vessels.Count&&SideVisible(state.vessels[index].side);
+        public void SetMapFilter(CampaignMapFilter filter)
+        {
+            if(!Enum.IsDefined(typeof(CampaignMapFilter),filter))throw new ArgumentOutOfRangeException(nameof(filter));
+            MapFilter=filter;placing=false;rosterSide=(int)filter;
+            if(state!=null&&state.vessels.Count>0)SelectVessel(selected,false);
+            board?.ClearMeasurement();board?.Sync();FocusMap();
+        }
+        public void CycleMarker(int direction)
+        {
+            if(direction==0)return;
+            for(int step=1;step<=state.vessels.Count;step++){int index=(selected+(direction>0?step:-step)+state.vessels.Count)%state.vessels.Count;if(MarkerVisible(index)){SelectVessel(index);return;}}
+        }
         public void ToggleUI(bool editing){if(!open||editing)return;UIVisible=!UIVisible;FocusMap();}
         bool mapFocusRequested;
         int textControlIndex;
@@ -58,7 +74,7 @@ namespace Ironclads
             desk.open=true;desk.board.SetVisible(true);scene.view.enabled=false;scene.animateTime=false;desk.nextAutosave=Time.unscaledTime+20;desk.SelectVessel(desk.selected,false);
         }
         public void ReturnToTable(){open=false;board.SetVisible(false);scene.sun.cullingMask=tacticalSunMask;RenderSettings.fog=tacticalFog;scene.view.enabled=true;scene.SetCamera();}
-        public void SelectVessel(int index,bool navigate=true){selected=index;stationChoice=Mathf.Max(0,state.vessels[index].station);headingChoice=state.vessels[index].heading;var p=CampaignGeography.Coordinates(state.vessels[index].x,state.vessels[index].z);positionLatitude=state.vessels[index].station<0?"":p.lat.ToString("0.00000",CultureInfo.InvariantCulture);positionLongitude=state.vessels[index].station<0?"":p.lon.ToString("0.00000",CultureInfo.InvariantCulture);moveReason="";placing=false;if(navigate){tab=1;scroll=Vector2.zero;}}
+        public void SelectVessel(int index,bool navigate=true){if(!MarkerVisible(index))index=state.vessels.FindIndex(v=>SideVisible(v.side));if(index<0)return;selected=index;stationChoice=Mathf.Max(0,state.vessels[index].station);headingChoice=state.vessels[index].heading;var p=CampaignGeography.Coordinates(state.vessels[index].x,state.vessels[index].z);positionLatitude=state.vessels[index].station<0?"":p.lat.ToString("0.00000",CultureInfo.InvariantCulture);positionLongitude=state.vessels[index].station<0?"":p.lon.ToString("0.00000",CultureInfo.InvariantCulture);moveReason="";placing=false;board?.ClearMeasurement();if(navigate){tab=1;scroll=Vector2.zero;}}
         public void ShowTab(int index){tab=Mathf.Clamp(index,0,7);scroll=Vector2.zero;}
         public void PlaceOnBoard(float x,float z){Act(()=>state.Place(state.vessels[selected],stationChoice,x,z,headingChoice,moveReason));placing=false;board.Sync();}
         void Update()
@@ -97,6 +113,8 @@ namespace Ironclads
             GUILayout.BeginArea(new Rect(14,12,w-28,Screen.height-24));
             GUILayout.Label("HAMPTON ROADS — BREAKOUT!",big);T(BreakoutCampaign.Clock(state.minute)+" / "+(state.live?"LIVE":"PREPARATION"));
             GUILayout.Label("PRIVATE UMPIRE DESK • GSHHG / USGS geographic map",small);
+            GUILayout.Label("MAP POSITIONS",small);
+            int filter=GUILayout.SelectionGrid((int)MapFilter,new[]{"All positions","Union only","Confederate only"},3,button);if(filter!=(int)MapFilter)SetMapFilter((CampaignMapFilter)filter);
             int next=GUILayout.SelectionGrid(tab,new[]{"Clock","Markers","Plans","Orders","Reports","Events","Files","Ledger"},4,button);if(next!=tab){tab=next;scroll=Vector2.zero;confirm="";}
             scroll=GUILayout.BeginScrollView(scroll);
             switch(tab){case 0:Clock();break;case 1:Vessels();break;case 2:Plans();break;case 3:Orders();break;case 4:Reports();break;case 5:Events();break;case 6:Files();break;case 7:Ledger();break;}
@@ -135,11 +153,11 @@ namespace Ironclads
         void Vessels()
         {
             H(state.vessels.Count(v=>!v.supportResource)+" VESSELS / "+state.vessels.Count(v=>v.supportResource)+" SUPPORT GROUPS");T("KS problem guides / OOB v1.0. Blue is Union; red is Confederate. Off-map staging is unassigned, not a deployed position. Exact coordinates and resource quantities require umpire assignment.");
-            GUILayout.BeginHorizontal();if(B("Previous marker"))SelectVessel((selected+state.vessels.Count-1)%state.vessels.Count);if(B("Next marker"))SelectVessel((selected+1)%state.vessels.Count);GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();if(B("Previous marker"))CycleMarker(-1);if(B("Next marker"))CycleMarker(1);GUILayout.EndHorizontal();
             if(B(showRoster?"Hide full roster":"Choose from full roster"))showRoster=!showRoster;
             if(showRoster) {
-                rosterFilter=GUILayout.SelectionGrid(rosterFilter,new[]{"All","Ships","Support"},3,button);rosterSide=GUILayout.SelectionGrid(rosterSide,new[]{"Both sides","Union","Confederate"},3,button);
-                for(int i=0;i<state.vessels.Count;i++){var entry=state.vessels[i];if((rosterFilter==1&&entry.supportResource)||(rosterFilter==2&&!entry.supportResource)||(rosterSide>0&&(int)entry.side!=rosterSide-1))continue;if(B((i==selected?"> ":"")+entry.name+" / "+(entry.station<0?"Unassigned":CampaignBoard.StationNames[entry.station])))SelectVessel(i);}
+                rosterFilter=GUILayout.SelectionGrid(rosterFilter,new[]{"All","Ships","Support"},3,button);if(MapFilter==CampaignMapFilter.All)rosterSide=GUILayout.SelectionGrid(rosterSide,new[]{"Both sides","Union","Confederate"},3,button);
+                for(int i=0;i<state.vessels.Count;i++){var entry=state.vessels[i];if(!MarkerVisible(i)||(rosterFilter==1&&entry.supportResource)||(rosterFilter==2&&!entry.supportResource)||(MapFilter==CampaignMapFilter.All&&rosterSide>0&&(int)entry.side!=rosterSide-1))continue;if(B((i==selected?"> ":"")+entry.name+" / "+(entry.station<0?"Unassigned":CampaignBoard.StationNames[entry.station])))SelectVessel(i);}
             }
             var v=state.vessels[selected];H(v.name+" / "+v.side);
             T("Guide starting area: "+v.guideStation+"\n"+v.guideArmament+"\n"+v.guideRestrictions);

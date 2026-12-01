@@ -1,6 +1,10 @@
-# Pantelleria — 1901, Canopus and Bouvet replacement prototypes (1.10.23-dev)
+# Pantelleria — 1901, full fleet combat records (1.11.0-dev)
+
+[Full fleet records and manual rules checks](Pantelleria-Combat-Records.md) now cover all 42 vessels, including logical armament, ammunition, mount availability, source armor/DP tracks and manually recorded casualties. Automatic gunnery checks assist manual adjudication. Version **1.12.0-dev** adds [optional automatic damage and criticals](Pantelleria-Automatic-Damage.md): queue confirmed hits, preview seeded dice, apply together, and retain Undo and judge overrides. Damage control and documented exceptions remain judged. New multiplayer builds use protocol 12.
 
 Historical hull replacement is tracked in the [research TODO](Pantelleria-Historical-Hulls-TODO.md) and [per-ship reference tracker](Pantelleria-Hull-Research.csv). The current 24 model variants are implementation groups to verify against drawings and individual ship configurations.
+
+The latest [Re Umberto replacement](ReUmberto-Replacement-Prototype.md) adds a distinct Italian hull, single military mast, forward abreast funnels and open main barbettes. Select Italy / Italian 1st / Re Umberto and use Inspect selected ship. Its Fleet comparison control preserves table state. Sicilia and Sardegna await their own configuration checks.
 
 Launch the additional module with:
 
@@ -8,7 +12,7 @@ Launch the additional module with:
 .\Start-Ironclads.ps1 -Pantelleria
 ```
 
-Latest player: `Builds/Windows-Pantelleria-BouvetJanes/Ironclads.exe -pantelleria`. The [Canopus replacement prototype](Canopus-Replacement-Prototype.md) provides a separate visual asset with a same-ship comparison control. The [hull-contact and seas pass](Pantelleria-Seas.md) remains. The [individual weathering pass](Pantelleria-Weathering.md) remains. The [fourth detail pass](Pantelleria-Detail4.md), [close-up fittings pass](Pantelleria-Fittings.md), [second visual polish](Pantelleria-Polish2.md), [dressing lines and yardarm hoists](Pantelleria-Rigging-Flags.md), [gun-mount repair](Pantelleria-Gun-Mounts.md), [third detail pass](Pantelleria-Detail3.md) and animated national colours remain. The scenario is available from Scenarios and the Ulsan/Close Action module controls in this build. All existing modules, including the private Breakout campaign desk, remain available.
+Latest player: `Builds/Windows-Pantelleria-CombatRecords/Ironclads.exe -pantelleria`. The [Canopus replacement prototype](Canopus-Replacement-Prototype.md) provides a separate visual asset with a same-ship comparison control. The [hull-contact and seas pass](Pantelleria-Seas.md) remains. The [individual weathering pass](Pantelleria-Weathering.md) remains. The [fourth detail pass](Pantelleria-Detail4.md), [close-up fittings pass](Pantelleria-Fittings.md), [second visual polish](Pantelleria-Polish2.md), [dressing lines and yardarm hoists](Pantelleria-Rigging-Flags.md), [gun-mount repair](Pantelleria-Gun-Mounts.md), [third detail pass](Pantelleria-Detail3.md) and animated national colours remain. The scenario is available from Scenarios and the Ulsan/Close Action module controls in this build. All existing modules, including the private Breakout campaign desk, remain available.
 
 ## Scenario and opening
 
@@ -66,7 +70,7 @@ The first upgrade's measured per-ship averages were **2.23× vertices and 2.08×
 
 The second upgrade is measured against the [retained first-detail baseline](Pantelleria-Detail1-Baseline.csv), rather than the original simple models. [Second-detail comparison](Pantelleria-Detail2-Comparison.csv) records each ship's new counts and ratios: averages **2.25× vertices and 1.98× render meshes** over detail pass 1. Individual vertex ratios are 2.15–2.31×; mesh ratios are 1.86–2.10×. Gun counts, muzzle groups, trainable assemblies, ship dimensions, table rules and protocol remain unchanged. Additional fittings represent plausible period equipment; exact class/refit placements remain provisional.
 
-Latest build: `Builds/Windows-Pantelleria-BouvetJanes/Ironclads.exe -pantelleria`, version 1.10.23-dev. The launcher prefers this build when present. All ships retain [animated national ensigns and commissioning pennants](Pantelleria-Flags.md), with wind/ship-velocity response and animation while the game clock is paused. Extra dressing/hoist flags are a local decorative display, not an encoded command. Earlier players remain available and can stay open; save their table before closing and load that same Pantelleria slot in the new player. These players share the existing save location.
+Latest build: `Builds/Windows-Pantelleria-PanelScroll/Ironclads.exe -pantelleria`, version 1.12.1-dev. The launcher prefers this build when present. The left admin area supports horizontal scrolling using the bottom scrollbar, so wider button rows and fields remain accessible. All ships retain [animated national ensigns and commissioning pennants](Pantelleria-Flags.md), with wind/ship-velocity response and animation while the game clock is paused. Extra dressing/hoist flags are a local decorative display, not an encoded command. Earlier players remain available and can stay open; save their table before closing and load that same Pantelleria slot in the new player. These players share the existing save location.
 
 Ocean normals now filter wave frequencies smaller than a screen pixel, and camera depth precision increases with overview distance to reduce striped water at fleet scale.
 
@@ -93,17 +97,17 @@ The generated resource is `Assets/Resources/Geography/PantelleriaCoast.json`. De
 
 ## Results and saves
 
-Results / save records adjudicated damage percentages and sunk status. It summarizes sunk ships and afloat ships at least 50% damaged for each national force. Sunk ships are hidden and blocked from movement and visual firing; clearing the sunk flag restores their saved position. Other damage consequences are not automatically applied.
+Results / save records adjudicated damage percentages and sunk status. It summarizes sunk ships and afloat ships at least 50% damaged for each national force. Sunk ships are hidden and blocked from movement and visual firing; clearing the sunk flag restores their saved position. The new Ship records view shares this damage percentage through its DP entry and adds reference speed and component/casualty tracking. Consequences are not automatically applied.
 
 The ledger does **not** determine a winner. Use the book's separate national victory conditions; agree how sunk/crippled totals and zero denominators are treated. No unprinted alliance score or automatic damage calculation has been added.
 
 Pantelleria saves to **`pantelleria-1901.json`** under the app's persistent-data directory. It has a separate slot from the existing shared tactical save and from campaign saves. Save/load includes all 42 positions, effective/plotted courses and speeds, moved time, engine settings, turret bearings, clock/weather, fourteen division-order texts and the result ledger.
 
-Combat, spotting, loading, ammunition, torpedoes, criticals, damage, signaling and victory remain umpire-run. Visual salvos are not automated DoB combat.
+Spotting, loading, ammunition expenditure, torpedo hit determination, damage control, signaling and victory remain umpire-run. Optional **Auto damage** resolves supported confirmed-hit damage and critical consequences; visual salvos alone do not resolve DoB attacks.
 
 ## Multiplayer
 
-Use matching **protocol 10** players. The lobby supports up to **32 participants including host**, with either a separate umpire or a host commanding ships. Alliance preferences are Britain/Italy and France/Russia; ships remain individually assigned, allowing division or national commands to hold multiple vessels. Host-approved cross-side transfers remain possible under the existing lobby model.
+Use matching **protocol 12** players. The lobby supports up to **32 participants including host**, with either a separate umpire or a host commanding ships. Alliance preferences are Britain/Italy and France/Russia; ships remain individually assigned, allowing division or national commands to hold multiple vessels. Host-approved cross-side transfers remain possible under the existing lobby model.
 
 The underlying transport's former eight-peer cap has been raised to 31 guests. Assignments, reconnect tokens, ownership epochs, stale-order rejection, exact positions, orders, turrets, salvos and scenario switching use the existing authenticated lobby workflow. Division text records and adjudicated results are host/umpire fields. See [connection instructions](MULTIPLAYER.md).
 
@@ -112,8 +116,8 @@ The underlying transport's former eight-peer cap has been raised to 31 guests. A
 Unity 6000.2.12f1:
 
 ```powershell
-& 'C:\Program Files\Unity\Hub\Editor\6000.2.12f1\Editor\Unity.exe' -batchmode -nographics -quit -projectPath (Get-Location).Path -executeMethod Ironclads.Editor.ProjectBuilder.DeliverPantelleriaBouvetJanes -logFile Artifacts/Pantelleria/build-bouvet-janes-final.log
-.\Tools\Verify-Pantelleria.ps1 -BuildDirectory Builds/Windows-Pantelleria-BouvetJanes -OutputDirectory Artifacts/Pantelleria/Bouvet/Runtime-Janes
+& 'C:\Program Files\Unity\Hub\Editor\6000.2.12f1\Editor\Unity.exe' -batchmode -nographics -quit -projectPath (Get-Location).Path -executeMethod Ironclads.Editor.ProjectBuilder.DeliverPantelleriaPanelScroll -logFile Artifacts/Pantelleria/PanelScroll/build.log
+.\Tools\Verify-Pantelleria.ps1 -BuildDirectory Builds/Windows-Pantelleria-CombatRecords -OutputDirectory Artifacts/Pantelleria/Combat/Runtime-Final
 ```
 
 Editor checks cover national counts, all opening bearings/ranges, every model/battery/funnel, detail budgets against preserved mesh/vertex baselines, 42-ship persistence, result/orders serialization, final-slot protocol bounds and existing-module parsing. The original delivery also passed ten simultaneous loopback peers and three-player live lobby verification; the detail build retains protocol 10.

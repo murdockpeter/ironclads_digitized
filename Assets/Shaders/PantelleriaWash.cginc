@@ -3,9 +3,11 @@ float4 _PantelleriaWashPositions[42],_PantelleriaWashProfiles[42],_PantelleriaHu
 int _PantelleriaWashCount;
 float _CanopusWaterlineWidths[21];float4 _CanopusWaterlineBounds;
 float _BouvetWaterlineWidths[21];float4 _BouvetWaterlineBounds;
+float _ReUmbertoWaterlineWidths[21];float4 _ReUmbertoWaterlineBounds;
 float washHash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
 float washNoise(float2 p){float2 a=floor(p),b=frac(p);b=b*b*(3-2*b);return lerp(lerp(washHash(a),washHash(a+float2(1,0)),b.x),lerp(washHash(a+float2(0,1)),washHash(a+1),b.x),b.y);}
 float washWidth(float length,float beam,float z,float seed,float direction){
+ if(seed<-2.5){float actual=z*direction;if(actual<_ReUmbertoWaterlineBounds.x||actual>_ReUmbertoWaterlineBounds.y)return 0;float t=saturate((actual-_ReUmbertoWaterlineBounds.x)/(_ReUmbertoWaterlineBounds.y-_ReUmbertoWaterlineBounds.x))*20;int i=min(19,(int)floor(t));return lerp(_ReUmbertoWaterlineWidths[i],_ReUmbertoWaterlineWidths[i+1],i==0?sqrt(saturate(t)):t-i)*beam*.5;}
  if(seed<-1.5){float actual=z*direction;if(actual<_BouvetWaterlineBounds.x||actual>_BouvetWaterlineBounds.y)return 0;float t=saturate((actual-_BouvetWaterlineBounds.x)/(_BouvetWaterlineBounds.y-_BouvetWaterlineBounds.x))*20;int i=min(19,(int)floor(t));return lerp(_BouvetWaterlineWidths[i],_BouvetWaterlineWidths[i+1],t-i)*beam*.5;}
  if(seed<0){float actual=z*direction;if(actual<_CanopusWaterlineBounds.x||actual>_CanopusWaterlineBounds.y)return 0;float t=saturate((actual-_CanopusWaterlineBounds.x)/(_CanopusWaterlineBounds.y-_CanopusWaterlineBounds.x))*20;int i=min(19,(int)floor(t));return lerp(_CanopusWaterlineWidths[i],_CanopusWaterlineWidths[i+1],t-i)*beam*.5;}
  return beam*.5*(.035+.965*pow(max(0,sin(saturate(z/length+.5)*UNITY_PI)),.55));

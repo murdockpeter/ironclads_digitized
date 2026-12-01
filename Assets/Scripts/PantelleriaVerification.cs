@@ -75,15 +75,64 @@ namespace Ironclads
             var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(24,2);Check(battery.Length>0&&fx.FireLocal(24,2),"Bouvet active battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"Bouvet salvo uses all bound battery muzzles");fx.Clear();
             if(!pref)scene.SelectBouvetModel(false,false);
         }
+        IEnumerator ReviewReUmberto(MaritimeScene scene) {
+            bool pref=PantelleriaModels.ReUmbertoEnabled;string state=JsonUtility.ToJson(scene.scenario);var sister=scene.vessels[14];var bouvet=scene.vessels[24];
+            scene.SelectReUmbertoModel(true,false);Check(scene.vessels[13].GetComponent<ReUmbertoReplacement>()!=null,"Re Umberto replacement loads");
+            int rigging=NavalColours.RiggingMode;bool overlay=scene.showOverlay;NavalColours.SelectRiggingMode(0,false);scene.showOverlay=false;
+            scene.Focus(13);scene.target=scene.scenario.ships[13].Position+Vector3.up*12;scene.distance=160;
+            foreach(string angle in new[]{"broadside","quarter","bow","stern","plan"}) {
+                scene.yaw=scene.scenario.ships[13].heading+(angle=="broadside"?-90:angle=="quarter"?-130:angle=="bow"?180:0);scene.pitch=angle=="plan"?78:angle=="quarter"?24:8;scene.SetCamera();scene.UpdateWorld();yield return new WaitForSeconds(.2f);yield return Capture("re-umberto-"+angle);
+            }
+            scene.yaw=scene.scenario.ships[13].heading-120;scene.pitch=22;scene.SetCamera();yield return Capture("re-umberto-replacement-comparison");scene.SelectReUmbertoModel(false,false);yield return Capture("re-umberto-generated-comparison");Check(scene.vessels[13].GetComponent<ReUmbertoReplacement>()==null,"Re Umberto fallback restores");
+            scene.SelectReUmbertoModel(true,false);Check(scene.vessels[14]==sister&&scene.vessels[24]==bouvet&&JsonUtility.ToJson(scene.scenario)==state,"Re Umberto swap preserves sister, Bouvet, clock and orders");
+            var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(13,2);Check(battery.Length>0&&fx.FireLocal(13,2),"replacement battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"all Re Umberto battery muzzles fire");fx.Clear();
+            NavalColours.SelectRiggingMode(rigging,false);scene.showOverlay=overlay;if(!pref)scene.SelectReUmbertoModel(false,false);scene.UpdateWorld();
+        }
+        IEnumerator ReviewCombatRecords(MaritimeScene scene) {
+            var initial=JsonUtility.ToJson(scene.scenario);var panel=GetComponent<UmpirePanel>();var s=scene.scenario;
+            Check(s.pantelleria.combat.ships.Length==42,"combat records for every vessel");
+            foreach(int ship in new[]{0,13,14,19,20,24,36,39,41}) {
+                scene.selected=ship;panel.ShowPantelleriaTab(7);yield return Capture("combat-record-"+ship);
+            }
+            scene.selected=0;scene.dawn.target=21;s.pantelleria.combat.phase=2;
+            panel.ShowPantelleriaTab(8);yield return Capture("combat-rules-check");
+            string before=JsonUtility.ToJson(s);var result=ShotCheck.Evaluate(s,0,21,0,new ShotCheckInput{barrels=2});Check(before==JsonUtility.ToJson(s),"runtime rule check leaves state unchanged");
+            var own=s.pantelleria.combat.ships[0];own.groups[0].disabled[0]=true;own.groups[0].roundsRemaining=14;
+            own.casualties=new[]{new CombatCasualty{id="runtime-fire",kind="Fire",component="boat deck",notes="Test record",inflictedUtc=s.utc,nextDueUtc=s.Date.AddMinutes(9).ToString("yyyy-MM-ddTHH:mm:ssZ"),severityPercent=4}};
+            PantelleriaCombat.RecordDamageTaken(s,0,101);Check(PantelleriaCombat.ReferenceSpeed(s,0)==14,"runtime DP track reference");
+            PantelleriaCombat.RecordDamageTaken(s,0,101.1234f);panel.ShowPantelleriaTab(7);before=JsonUtility.ToJson(s);yield return Capture("combat-fractional-damage-view");Check(before==JsonUtility.ToJson(s),"viewing a rounded DP field does not change adjudicated damage");
+            var restored=Scenario.Parse(JsonUtility.ToJson(s));Check(restored.pantelleria.combat.ships[0].groups[0].disabled[0]&&restored.pantelleria.combat.ships[0].groups[0].roundsRemaining==14&&restored.pantelleria.combat.ships[0].casualties[0].severityPercent==4,"runtime casualties and ammunition persist");
+            File.WriteAllText(Path.Combine(output,"combat-state-roundtrip.json"),JsonUtility.ToJson(restored,true));
+            File.WriteAllText(Path.Combine(output,"combat-check-report.txt"),result.report);
+            scene.scenario=Scenario.Parse(initial);scene.UpdateWorld();panel.ShowPantelleriaTab(0);scene.selected=0;
+        }
+        IEnumerator ReviewAutoDamage(MaritimeScene scene) {
+            string initial=JsonUtility.ToJson(scene.scenario);var panel=GetComponent<UmpirePanel>();var chart=GetComponent<RuleChart>();
+            scene.selected=0;panel.ShowPantelleriaTab(9);yield return Capture("auto-damage-disabled");
+            Check(!scene.scenario.pantelleria.combat.automation.enabled,"opening damage desk leaves optional assistance disabled");
+            var s=scene.scenario;s.pantelleria.combat.automation.enabled=true;s.pantelleria.combat.phase=2;
+            PantelleriaDamage.Queue(s,new DamageHit{attacker=0,target=21,kind=1,manualDamage=10,judgeConfirmed=true,label="Runtime confirmed hit"});
+            string before=JsonUtility.ToJson(s);var preview=PantelleriaDamage.Preview(s,17);panel.ShowDamagePreview(preview);yield return Capture("auto-damage-preview");
+            Check(before==JsonUtility.ToJson(s),"viewing preview and judge desk does not alter scenario state");
+            chart.Remember();scene.scenario=PantelleriaDamage.Apply(s,preview);scene.UpdateWorld();yield return Capture("auto-damage-applied");
+            Check(PantelleriaCombat.DamageTaken(scene.scenario,21)>=9.99f&&scene.scenario.pantelleria.combat.automation.history.Length==1,"standalone applies damage and dice audit");
+            var restored=Scenario.Parse(JsonUtility.ToJson(scene.scenario));Check(restored.pantelleria.combat.automation.history[0].seed==17,"standalone automatic-resolution save/load");
+            File.WriteAllText(Path.Combine(output,"automatic-damage-preview.txt"),preview.report+"\n"+JsonUtility.ToJson(new DamageHistory{dice=preview.dice},true));
+            File.WriteAllText(Path.Combine(output,"automatic-damage-state.json"),JsonUtility.ToJson(restored,true));
+            chart.Undo();Check(before==JsonUtility.ToJson(scene.scenario),"Undo restores the complete pre-resolution phase and queued hits");
+            scene.scenario=Scenario.Parse(initial);scene.UpdateWorld();panel.ShowPantelleriaTab(0);
+        }
         IEnumerator Start()
         {
             var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-verify-pantelleria");output=args[index+1];Directory.CreateDirectory(output);yield return new WaitForSeconds(1);
             var scene=GetComponent<MaritimeScene>();scene.StartPantelleria();var naval=scene.dawn;var chart=GetComponent<RuleChart>();var fx=GetComponent<BatteryEffects>();fx.silentVerification=true;fx.ripple=.002f;
+            yield return ReviewAutoDamage(scene);yield return ReviewCombatRecords(scene);
             Check(scene.vessels.Length==42&&scene.network.PlayerCapacity==32,"42 models and 32-player lobby capacity");
             Check(scene.vessels.All(v=>v.GetComponent<NavalColours>()!=null)&&scene.vessels.Sum(v=>v.GetComponent<NavalColours>().GetComponentsInChildren<Renderer>(true).Count(r=>r.sharedMaterial.shader.name=="Ironclads/Naval Cloth"&&!v.GetComponent<NavalColours>().IsRigging(r.transform)))==84,"84 national ensigns and commissioning pennants");
             int savedRigging=NavalColours.RiggingMode;
             if(PantelleriaModels.CanopusAvailable)yield return ReviewCanopus(scene);
             if(PantelleriaModels.BouvetAvailable)yield return ReviewBouvet(scene);
+            if(PantelleriaModels.ReUmbertoAvailable)yield return ReviewReUmberto(scene);
             yield return ReviewWeather(scene);
             yield return ReviewSeas(scene);
             Check(scene.vessels.All(v=>v.GetComponent<PantelleriaReplacement>()!=null?v.transform.Find("Fixed fittings")!=null&&v.transform.Find("Fixed fittings").GetComponentsInChildren<MeshFilter>().Length>0:v.transform.Find(Shipwright.PantelleriaCloseDetailsName)!=null),"close-up fittings geometry on all 42 ships including the replacement");
@@ -136,7 +185,11 @@ namespace Ironclads
             int openShip=Array.FindIndex(PantelleriaScenario.Ships,ship=>ship.model.open);Check(openShip>=0,"open-barbette camera sample exists");scene.Focus(openShip);scene.target=scene.scenario.ships[openShip].Position+Quaternion.Euler(0,scene.scenario.ships[openShip].heading,0)*new Vector3(0,7.1f,PantelleriaScenario.Ships[openShip].model.length*.34f);scene.distance=16;scene.pitch=12;scene.SetCamera();yield return Capture("open-carriage-side");scene.yaw+=120;scene.SetCamera();yield return Capture("open-carriage-reverse");
             var panel=GetComponent<UmpirePanel>();panel.ShowPantelleriaTab(2);scene.Focus(24);yield return Capture("gunnery");panel.ShowPantelleriaTab(4);yield return Capture("result-ledger");
             File.WriteAllText(Path.Combine(output,"fleet-roundtrip.json"),JsonUtility.ToJson(scene.scenario,true));
-            scene.StartUlsan();Check(scene.vessels.Length==7&&naval.Move(6,30),"Ulsan switches back and moves last cruiser");Check(scene.NearOceanSurface.sharedMesh.vertexCount==257*257&&Shader.GetGlobalFloat("_PantelleriaSea")==0,"legacy water mesh and sea path restore outside Pantelleria");scene.StartJames();Check(scene.vessels.Length==6,"Stonewall switches back");scene.StartScenario(false);Check(scene.vessels.Length==2,"Ferrol switches back");scene.StartPantelleria();Check(scene.vessels.Length==42,"Pantelleria restores after module switching");
+            // Real users change one module per frame. Let deferred mesh destruction finish between large fleets.
+            scene.StartUlsan();yield return null;yield return Resources.UnloadUnusedAssets();GC.Collect();Check(scene.vessels.Length==7&&naval.Move(6,30),"Ulsan switches back and moves last cruiser");Check(scene.NearOceanSurface.sharedMesh.vertexCount==257*257&&Shader.GetGlobalFloat("_PantelleriaSea")==0,"legacy water mesh and sea path restore outside Pantelleria");
+            scene.StartJames();yield return null;yield return Resources.UnloadUnusedAssets();GC.Collect();Check(scene.vessels.Length==6,"Stonewall switches back");
+            scene.StartScenario(false);yield return null;yield return Resources.UnloadUnusedAssets();GC.Collect();Check(scene.vessels.Length==2,"Ferrol switches back");
+            scene.StartPantelleria();yield return null;Check(scene.vessels.Length==42,"Pantelleria restores after module switching");
             File.WriteAllText(Path.Combine(output,"runtime-verification.txt"),errors.Count==0?"PASS: all 42 ships and 14 divisions move; plot/apply orders; atomic group rejection; clock, bridge pivots, results and save/load; all fleet funnels; national salvos; sunk-state controls; existing scenario switching. No logged runtime errors.":"FAIL:\n"+string.Join("\n",errors));Application.Quit(errors.Count==0?0:1);
         }
     }

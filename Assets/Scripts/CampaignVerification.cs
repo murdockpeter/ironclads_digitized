@@ -33,6 +33,21 @@ namespace Ironclads
             foreach(var v in desk.state.vessels){var p=CampaignBoard.Stations[5];desk.state.Place(v,5,p.x+(desk.state.vessels.IndexOf(v)%8)*150,p.z+(desk.state.vessels.IndexOf(v)/8)*150,90,"Verify marker movement");}desk.board.Sync();
             Check(desk.board.tokens.Count==desk.state.vessels.Count&&desk.board.tokens.TrueForAll(t=>t.GetComponent<BoxCollider>()!=null&&t.GetComponentsInChildren<MeshFilter>().Length>0&&t.gameObject.layer==30),"all 56 markers move, render and retain click targets");
             desk.state.Place(desk.state.vessels[0],1,station.x,station.z,180,"Restore screenshot deployment");desk.board.Sync();
+            string beforeFilter=JsonUtility.ToJson(desk.state);
+            foreach(var filter in new[]{CampaignMapFilter.Union,CampaignMapFilter.Confederate,CampaignMapFilter.All}) {
+                var beforeView=desk.board.CameraTarget;desk.SetMapFilter(filter);Check(desk.board.CameraTarget==beforeView,"side filter preserves map viewpoint / "+filter);desk.board.FocusStation(5);yield return null;yield return new WaitForEndOfFrame();
+                int expected=desk.state.vessels.FindAll(v=>desk.SideVisible(v.side)).Count;
+                Check(desk.board.tokens.FindAll(t=>t.gameObject.activeInHierarchy).Count==expected,"side filter renders exactly the chosen ship and support roster / "+filter);
+                for(int i=0;i<desk.state.vessels.Count;i++)Check(desk.board.tokens[i].GetComponent<Collider>().gameObject.activeInHierarchy==desk.MarkerVisible(i),"hidden marker cannot be picked / "+filter+" / "+i);
+                Check(desk.MarkerVisible(desk.selected),"changing side selects a visible marker / "+filter);
+                ScreenCapture.CaptureScreenshot(Path.Combine(output,"campaign-filter-"+filter.ToString().ToLowerInvariant()+".png"));yield return null;
+                for(int step=0;step<desk.state.vessels.Count+1;step++){desk.CycleMarker(1);Check(desk.MarkerVisible(desk.selected),"forward cycling stays on visible side / "+filter);}for(int step=0;step<desk.state.vessels.Count+1;step++){desk.CycleMarker(-1);Check(desk.MarkerVisible(desk.selected),"backward cycling stays on visible side / "+filter);}
+                desk.ToggleUI(false);yield return null;Check(desk.MapFilter==filter&&desk.board.tokens.FindAll(t=>t.gameObject.activeInHierarchy).Count==expected,"H preserves map-side filter / "+filter);desk.ToggleUI(false);
+                Check(JsonUtility.ToJson(desk.state)==beforeFilter,"side filtering preserves every position, order and campaign value / "+filter);
+            }
+            desk.SetMapFilter(CampaignMapFilter.Union);desk.placing=true;desk.SetMapFilter(CampaignMapFilter.Confederate);Check(!desk.placing,"filter change cancels pending placement");desk.SelectVessel(desk.state.vessels.FindIndex(v=>v.side==CampaignSide.Union));Check(desk.state.vessels[desk.selected].side==CampaignSide.Confederate,"filtered-out roster selection cannot expose an opposing marker");
+            desk.ReturnToTable();yield return null;BreakoutDesk.Show(scene);Check(desk.MapFilter==CampaignMapFilter.Confederate&&desk.MarkerVisible(desk.selected),"return from tactical view preserves map-side filter");
+            desk.SetMapFilter(CampaignMapFilter.All);Check(desk.board.tokens.TrueForAll(t=>t.gameObject.activeInHierarchy),"All restores both complete rosters");
             desk.SelectVessel(0);desk.board.Overview();yield return null;yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(output,"campaign-overview.png"));yield return null;
             string beforeUI=JsonUtility.ToJson(desk.state);desk.ToggleUI(true);Check(desk.UIVisible,"typing H leaves campaign controls visible");
             desk.ToggleUI(false);yield return null;yield return new WaitForEndOfFrame();Check(!desk.UIVisible&&desk.DockWidth==0&&desk.board.view.rect==new Rect(0,0,1,1),"hidden campaign UI expands camera to full window");ScreenCapture.CaptureScreenshot(Path.Combine(output,"campaign-clean-wide.png"));yield return null;
@@ -53,7 +68,7 @@ namespace Ironclads
             Check(JsonUtility.ToJson(scene.scenario)==tactical,"campaign input and clock leave tactical state unchanged");
             string save=Path.Combine(output,"runtime-campaign.json");desk.state.Save(save);Check(BreakoutCampaign.Parse(File.ReadAllText(save)).minute==15,"runtime disk save round trip");
             desk.state=original;desk.ReturnToTable();yield return null;Check(scene.view.enabled&&!desk.board.view.gameObject.activeSelf,"return restores tactical camera");
-            File.WriteAllText(Path.Combine(output,"runtime-verification.txt"),errors.Count==0?"PASS: WASD camera pan, typing guard, Shift speed, 25 named ships and 31 support groups, live clock, marker placement, tactical isolation, save/load and camera restoration. No logged runtime errors.":"FAIL:\n"+string.Join("\n",errors));Application.Quit(errors.Count==0?0:1);
+            File.WriteAllText(Path.Combine(output,"runtime-verification.txt"),errors.Count==0?"PASS: All/Union/Confederate map filters, hidden colliders, filtered selection/cycling, H and tactical-return persistence, unchanged authoritative state; WASD camera pan, typing guard, Shift speed, 25 named ships and 31 support groups, live clock, marker placement, tactical isolation, save/load and camera restoration. No logged runtime errors.":"FAIL:\n"+string.Join("\n",errors));Application.Quit(errors.Count==0?0:1);
         }
     }
 }

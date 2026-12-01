@@ -79,7 +79,7 @@ namespace Ironclads
         { foreach (var ship in MovingShips) ship.Advance(seconds); utc = Date.AddSeconds(seconds).ToString("yyyy-MM-ddTHH:mm:ssZ"); }
         public static string SavePath => Path.Combine(Application.persistentDataPath, "ferrol-scenario.json");
         public string TableSavePath=>Pantelleria?Path.Combine(Application.persistentDataPath,"pantelleria-1901.json"):SavePath;
-        public void Save() => File.WriteAllText(TableSavePath, JsonUtility.ToJson(this, true));
+        public void Save() {if(Pantelleria)PantelleriaCombat.Validate(this);File.WriteAllText(TableSavePath, JsonUtility.ToJson(this, true));}
         public static Scenario Load(bool pantelleria=false)
         {
             return Parse(File.ReadAllText(pantelleria?Path.Combine(Application.persistentDataPath,"pantelleria-1901.json"):SavePath));

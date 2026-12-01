@@ -5,8 +5,10 @@ namespace Ironclads {
     {
         public string name,coverage;public float loa,lbp,waterlineAft,waterlineFore,beam,draft,foreMastZ,aftMastZ,mastTop;
         public float[] fractions,waterlineWidths,deckWidths,keelY,deckY;public string[] sources;
+        public bool roundCounter;
         public float At(float[] values,float f){float t=Mathf.Clamp01(f)*20;int i=Mathf.Min(19,Mathf.FloorToInt(t));return Mathf.Lerp(values[i],values[i+1],t-i);}
-        public float WaterlineWidth(float z)=>z<waterlineAft||z>waterlineFore?0:At(waterlineWidths,Mathf.InverseLerp(waterlineAft,waterlineFore,z))*beam*.5f;
+        public float Width(float[] values,float f)=>roundCounter&&f<.05f?Mathf.Lerp(values[0],values[1],Mathf.Sqrt(Mathf.Clamp01(f*20))):At(values,f);
+        public float WaterlineWidth(float z)=>z<waterlineAft||z>waterlineFore?0:Width(waterlineWidths,Mathf.InverseLerp(waterlineAft,waterlineFore,z))*beam*.5f;
         public float deckAft,deckFore,keelAft,keelFore;
         public float DeckAft=>deckAft==0?-loa*.5f:deckAft;public float DeckFore=>deckFore==0?loa*.5f-4.5f:deckFore;
         public float DeckHeight(float z)=>At(deckY,Mathf.InverseLerp(DeckAft,DeckFore,z));

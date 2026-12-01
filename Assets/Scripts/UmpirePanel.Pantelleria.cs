@@ -22,10 +22,10 @@ namespace Ironclads
             GUILayout.Label("PANTELLERIA",title);GUILayout.Label("14 FEB 1901 / FICTIONAL / DAWN OF THE BATTLESHIP",sub);
             GUILayout.BeginHorizontal();if(Button("All 42 ships"))scene.Overview();if(Button("Selected division"))PantDivisionView(pantDivision);GUILayout.EndHorizontal();
             if(Button("Inspect selected ship"))scene.Focus(scene.selected);
-            pantTab=GUILayout.SelectionGrid(pantTab,new[]{"Fleet / orders","Ship movement","Gunnery","Weather","Results / save","Multiplayer","Module / briefing"},2,button);
+            pantTab=GUILayout.SelectionGrid(pantTab,new[]{"Fleet / orders","Ship movement","Gunnery","Weather","Results / save","Multiplayer","Module / briefing","Ship records","Rules check","Auto damage"},2,button);
             BeginPanelScroll();
-            if(pantTab<3||pantTab==4)PantShipPicker();
-            switch(pantTab){case 0:PantDivisionOrders();break;case 1:DawnMovement();break;case 2:PantTargetPicker();DawnGunnery(true);break;case 3:PantWeather();break;case 4:PantResults();break;case 5:MultiplayerLobby();break;case 6:PantBriefing();break;}
+            if(pantTab<3||pantTab==4||pantTab>=7)PantShipPicker();
+            switch(pantTab){case 0:PantDivisionOrders();break;case 1:DawnMovement();break;case 2:if(Button("Rules check / manual combat ledger"))pantTab=8;PantTargetPicker();DawnGunnery(true);break;case 3:PantWeather();break;case 4:PantResults();break;case 5:MultiplayerLobby();break;case 6:PantBriefing();break;case 7:PantCombatRecords();break;case 8:PantTargetPicker();PantRulesCheck();break;case 9:PantDamage();break;}
             if(!scene.scenario.Pantelleria){ReleaseControls();EndPanelScroll();GUILayout.EndArea();return;}
             ReleaseControls();GUILayout.Space(12);EndPanelScroll();GUILayout.Label("WASD / MMB pan · RMB orbit · wheel zoom\nShift-click: placement · H: hide controls\nDetail pass 4 / v"+Application.version,small);GUILayout.EndArea();
             float x=352,w=Screen.width-x-22;GUI.DrawTexture(new Rect(x,18,w,82),panelTex);var spec=PantelleriaScenario.Ships[scene.selected];
@@ -45,6 +45,7 @@ namespace Ironclads
             var members=PantelleriaScenario.Members(pantDivision);int ship=GUILayout.SelectionGrid(Array.IndexOf(members,scene.selected),members.Select(i=>PantelleriaScenario.Ships[i].name+(scene.scenario.pantelleria.sunk[i]?" [SUNK]":"")).ToArray(),1,button);if(ship>=0&&members[ship]!=scene.selected)PantSelect(members[ship]);
             var model=PantelleriaScenario.Ships[scene.selected].model;Text(model.name+" / main guns "+model.MainGuns+" / representative secondary "+model.secondary+"\n"+model.layout+(model.open?" / barbette":" / gunhouse")+" / detail pass 4 reconstruction");
             if(scene.selected==24&&PantelleriaModels.BouvetAvailable){Text(PantelleriaModels.BouvetEnabled?"Bouvet: early-configuration prototype":"Bouvet: previous model");if(Button(PantelleriaModels.BouvetEnabled?"Compare with previous model":"Use Bouvet prototype"))scene.SelectBouvetModel(!PantelleriaModels.BouvetEnabled);}
+            if(scene.selected==13&&PantelleriaModels.ReUmbertoAvailable){Text(PantelleriaModels.ReUmbertoEnabled?"Re Umberto: early-configuration prototype":"Re Umberto: previous model");if(Button(PantelleriaModels.ReUmbertoEnabled?"Compare with previous model":"Use Re Umberto prototype"))scene.SelectReUmbertoModel(!PantelleriaModels.ReUmbertoEnabled);}
             if(scene.selected==0&&PantelleriaModels.CanopusAvailable){Text(PantelleriaModels.CanopusEnabled?"Canopus: early-configuration prototype":"Canopus: previous model");if(Button(PantelleriaModels.CanopusEnabled?"Compare with previous model":"Use Canopus prototype"))scene.SelectCanopusModel(!PantelleriaModels.CanopusEnabled);}
         }
         void PantDivisionOrders()
@@ -87,7 +88,7 @@ namespace Ironclads
             Text("Combat, spotting, ammunition, damage, movement eligibility, signaling and victory remain with the umpire. This is a shared table, not a double-blind detection simulation. All network players require protocol "+MultiplayerSession.Protocol+" builds.");
             string book=Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","..","contextonly","In_Mahan's_Wake.pdf"));if(Button("Open local scenario book")){if(File.Exists(book))Application.OpenURL(new Uri(book).AbsoluteUri);else scene.status="The private book remains in contextonly and is not bundled.";}
             GUI.enabled=ManageTable;if(Button("Reset Pantelleria / printed approach geometry")){scene.StartPantelleria();PantSelect(0);}if(Button("Ulsan / seven cruisers"))scene.StartUlsan();if(Button("Stonewall at the Gates"))scene.StartJames();if(Button("Hampton Roads"))scene.StartScenario(true);if(Button("Ferrol"))scene.StartScenario(false);if(Button("Close Action"))scene.StartCloseAction();GUI.enabled=true;
-            if(Button("Breakout / campaign desk"))BreakoutDesk.Show(scene);
+            if(Button("Open Operational Map — ACW Breakout"))BreakoutDesk.Show(scene);
         }
         void PantDivisionView(int division)
         {

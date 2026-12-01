@@ -13,6 +13,7 @@ namespace Ironclads
         public Camera view;
         public readonly List<Transform> tokens=new List<Transform>();
         Transform world;
+        Transform unionStaging,confederateStaging;
         Vector3 target=new Vector3(-10000,0,0);
         float yaw=0,pitch=70,distance=235000;
         bool overhead;
@@ -43,8 +44,8 @@ namespace Ironclads
             Shape(world,"Water under geographic land polygons",PrimitiveType.Cube,new Vector3(0,-30,0),new Vector3(northeast.x-southwest.x,60,northeast.z-southwest.z),water);
             var ground=new GameObject("Cached GSHHG coastline / USGS river polygons / 3DEP terrain");ground.transform.SetParent(world,false);var mesh=CampaignGeography.TerrainMesh();owned.Add(mesh);ground.AddComponent<MeshFilter>().sharedMesh=mesh;ground.AddComponent<MeshRenderer>().sharedMaterial=land;
             var stations=Stations;for(int i=0;i<stations.Length;i++)stationMarkers.Add(Shape(world,StationNames[i],PrimitiveType.Cylinder,stations[i]+Vector3.up*8,new Vector3(25,4,25),marker).transform);
-            Shape(world,"Confederate unassigned staging — outside map",PrimitiveType.Cube,new Vector3(-100000,-30,22000),new Vector3(12000,60,18000),confederate);
-            Shape(world,"Union unassigned staging — outside map",PrimitiveType.Cube,new Vector3(-100000,-30,-24000),new Vector3(12000,60,22000),union);
+            confederateStaging=Shape(world,"Confederate unassigned staging — outside map",PrimitiveType.Cube,new Vector3(-100000,-30,22000),new Vector3(12000,60,18000),confederate).transform;
+            unionStaging=Shape(world,"Union unassigned staging — outside map",PrimitiveType.Cube,new Vector3(-100000,-30,-24000),new Vector3(12000,60,22000),union).transform;
             RebuildTokens();
             var lineMat=new Material(Shader.Find("Sprites/Default"));lineMat.color=new Color(1,.8f,.25f);owned.Add(lineMat);
             selection=WorldBuilder.Line(world,"Selected vessel",new Vector3[49],lineMat,3);
@@ -64,9 +65,10 @@ namespace Ironclads
             }
         }
         bool TokenNamesMatch(){if(tokens.Count!=desk.state.vessels.Count)return false;for(int i=0;i<tokens.Count;i++)if(tokens[i].name!=desk.state.vessels[i].name+" / generic campaign marker")return false;return true;}
-        public void Sync(){if(!TokenNamesMatch())RebuildTokens();if(tokens.Count==0)return;for(int i=0;i<tokens.Count;i++){var v=desk.state.vessels[i];float y=v.station>=0&&CampaignGeography.Land(v.x,v.z)?CampaignGeography.Height(v.x,v.z):1;tokens[i].localPosition=new Vector3(v.x,y,v.z);tokens[i].localRotation=Quaternion.Euler(0,v.heading,0);tokens[i].localScale=Vector3.one*MarkerScale;}foreach(var station in stationMarkers)station.localScale=new Vector3(25,4,25)*Mathf.Max(1,MarkerScale);}
+        public void Sync(){if(!TokenNamesMatch())RebuildTokens();if(tokens.Count==0)return;for(int i=0;i<tokens.Count;i++){var v=desk.state.vessels[i];tokens[i].gameObject.SetActive(desk.MarkerVisible(i));float y=v.station>=0&&CampaignGeography.Land(v.x,v.z)?CampaignGeography.Height(v.x,v.z):1;tokens[i].localPosition=new Vector3(v.x,y,v.z);tokens[i].localRotation=Quaternion.Euler(0,v.heading,0);tokens[i].localScale=Vector3.one*MarkerScale;}if(unionStaging!=null)unionStaging.gameObject.SetActive(desk.SideVisible(CampaignSide.Union));if(confederateStaging!=null)confederateStaging.gameObject.SetActive(desk.SideVisible(CampaignSide.Confederate));if(selection!=null)selection.enabled=desk.UIVisible&&desk.MarkerVisible(desk.selected);foreach(var station in stationMarkers)station.localScale=new Vector3(25,4,25)*Mathf.Max(1,MarkerScale);}
+        public void ClearMeasurement(){rulerEnd=null;if(ruler!=null)ruler.gameObject.SetActive(false);}
         public void Overview(){target=new Vector3(-10000,0,0);distance=235000;pitch=70;yaw=0;}
-        public void Focus(){var v=desk.state.vessels[desk.selected];target=new Vector3(v.x,12,v.z);distance=300;pitch=32;overhead=false;}
+        public void Focus(){if(!desk.MarkerVisible(desk.selected))return;var v=desk.state.vessels[desk.selected];target=new Vector3(v.x,12,v.z);distance=300;pitch=32;overhead=false;}
         public void FocusStation(int index){target=Stations[index];distance=index<4?8000:22000;pitch=65;yaw=0;}
         public void NorthUp(){yaw=0;overhead=true;}
         public void ToggleOverhead(){overhead=!overhead;}
@@ -93,23 +95,23 @@ namespace Ironclads
                 if(desk.UIVisible&&Input.GetMouseButtonDown(0)) {
                     var ray=view.ScreenPointToRay(Input.mousePosition);
                     if(desk.placing||Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)){var plane=new Plane(Vector3.up,Vector3.zero);if(plane.Raycast(ray,out float d)){var mapPoint=ray.GetPoint(d);if(desk.placing)desk.PlaceOnBoard(mapPoint.x,mapPoint.z);else rulerEnd=mapPoint;}}
-                    else if(Physics.Raycast(ray,out RaycastHit hit,600000,1<<Layer))for(int i=0;i<tokens.Count;i++)if(hit.transform==tokens[i]||hit.transform.IsChildOf(tokens[i])){desk.SelectVessel(i);break;}
+                    else if(Physics.Raycast(ray,out RaycastHit hit,600000,1<<Layer))for(int i=0;i<tokens.Count;i++)if(desk.MarkerVisible(i)&&(hit.transform==tokens[i]||hit.transform.IsChildOf(tokens[i]))){desk.SelectVessel(i);break;}
                 }
             }
             view.nearClipPlane=Mathf.Max(.5f,distance*.00003f);view.orthographic=overhead;if(overhead){view.orthographicSize=distance*.45f;view.transform.position=target+Vector3.up*distance;view.transform.rotation=Quaternion.Euler(90,0,0);}else {view.transform.position=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);view.transform.LookAt(target);}
-            selection.enabled=desk.UIVisible;
+            selection.enabled=desk.UIVisible&&desk.MarkerVisible(desk.selected);
             var p=tokens[desk.selected].position;var ring=new Vector3[49];for(int i=0;i<ring.Length;i++)ring[i]=p+new Vector3(Mathf.Sin(i*Mathf.PI/24)*49*MarkerScale,3,Mathf.Cos(i*Mathf.PI/24)*49*MarkerScale);selection.SetPositions(ring);selection.startWidth=selection.endWidth=Mathf.Max(2,distance*.0008f);
-            ruler.gameObject.SetActive(desk.UIVisible&&rulerEnd.HasValue&&desk.state.vessels[desk.selected].station>=0);if(ruler.gameObject.activeSelf){ruler.SetPositions(new[]{p+Vector3.up*100,rulerEnd.Value+Vector3.up*100});ruler.startWidth=ruler.endWidth=Mathf.Max(2,distance*.0005f);}
+            ruler.gameObject.SetActive(desk.UIVisible&&desk.MarkerVisible(desk.selected)&&rulerEnd.HasValue&&desk.state.vessels[desk.selected].station>=0);if(ruler.gameObject.activeSelf){ruler.SetPositions(new[]{p+Vector3.up*100,rulerEnd.Value+Vector3.up*100});ruler.startWidth=ruler.endWidth=Mathf.Max(2,distance*.0005f);}
         }
         void OnGUI()
         {
             if(desk==null||!desk.open||view==null||!desk.UIVisible)return;
             if(label==null){label=new GUIStyle(GUI.skin.label){fontSize=12,fontStyle=FontStyle.Bold,wordWrap=true,normal={textColor=new Color(1,.88f,.59f)}};small=new GUIStyle(label){fontSize=11,fontStyle=FontStyle.Normal,normal={textColor=Color.white}};}
             labelRects.Clear();
-            for(int i=0;i<tokens.Count;i++)if(distance<12000||(i==desk.selected&&distance<50000))LabelAt(tokens[i].position+Vector3.up*66*MarkerScale,desk.state.vessels[i].name,small);
+            for(int i=0;i<tokens.Count;i++)if(desk.MarkerVisible(i)&&(distance<12000||(i==desk.selected&&distance<50000)))LabelAt(tokens[i].position+Vector3.up*66*MarkerScale,desk.state.vessels[i].name,small);
             var stations=Stations;for(int i=0;i<stations.Length;i++)if(distance<50000||i==0||i>=3)LabelAt(stations[i]+new Vector3(20*MarkerScale,12,0),StationNames[i],label);
-            LabelAt(new Vector3(-107000,10,33000),"CONFEDERATE\nUnassigned / off map",label);LabelAt(new Vector3(-107000,10,-10000),"UNION\nUnassigned / off map",label);
-            string extra="";if(rulerEnd.HasValue&&desk.state.vessels[desk.selected].station>=0){float meters=Vector3.Distance(new Vector3(tokens[desk.selected].position.x,0,tokens[desk.selected].position.z),rulerEnd.Value);extra=$" | Range {meters/1852:0.00} nm / {meters/.9144:0} yd (straight, projected)";}
+            if(desk.SideVisible(CampaignSide.Confederate))LabelAt(new Vector3(-107000,10,33000),"CONFEDERATE\nUnassigned / off map",label);if(desk.SideVisible(CampaignSide.Union))LabelAt(new Vector3(-107000,10,-10000),"UNION\nUnassigned / off map",label);
+            string extra="";if(desk.MarkerVisible(desk.selected)&&rulerEnd.HasValue&&desk.state.vessels[desk.selected].station>=0){float meters=Vector3.Distance(new Vector3(tokens[desk.selected].position.x,0,tokens[desk.selected].position.z),rulerEnd.Value);extra=$" | Range {meters/1852:0.00} nm / {meters/.9144:0} yd (straight, projected)";}
             GUI.Label(new Rect(desk.DockWidth+20,Screen.height-80,Screen.width-desk.DockWidth-30,25),"Modern land cover (2021) | North-up available | 1 map unit = 1 meter | Marker size enlarged"+extra,small);
             // Dynamic scale uses the current camera projection, so zoom and perspective remain measurable.
             var a=view.WorldToScreenPoint(target);float[] steps={100,250,500,1000,2500,5000,10000,25000,50000};float chosen=100,pixels=0;

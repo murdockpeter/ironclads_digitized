@@ -47,9 +47,8 @@ namespace Ironclads
         }
         void BeginPanelScroll()
         {
-            scroll.x=0;
-            scroll=GUILayout.BeginScrollView(scroll,GUIStyle.none,GUI.skin.verticalScrollbar,GUILayout.ExpandHeight(true));
-            GUILayout.BeginVertical(GUILayout.Width(270));
+            scroll=GUILayout.BeginScrollView(scroll,true,false,GUI.skin.horizontalScrollbar,GUI.skin.verticalScrollbar,GUILayout.ExpandHeight(true));
+            GUILayout.BeginVertical(GUILayout.MinWidth(270));
         }
         void EndPanelScroll(){GUILayout.EndVertical();GUILayout.EndScrollView();}
         void Heading(string text)=>GUILayout.Label(text,section);
@@ -73,6 +72,7 @@ namespace Ironclads
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);
             GUILayout.BeginArea(new Rect(20,16,290,Screen.height-30));
             GUILayout.Label("IRONCLADS",title);GUILayout.Label(scene.scenario.Hampton?"HAMPTON ROADS  /  9 MARCH 1862":"FERROL  /  24 MARCH 1865",sub);GUILayout.Space(4);
+            if(Button("Open Operational Map — ACW Breakout")){BreakoutDesk.Show(scene);GUILayout.EndArea();return;}
             Text("A sea table for the umpire");GUILayout.Space(12);
             GUILayout.BeginHorizontal();if(Button(scene.globeMode?"← Return to sea":"◎  World globe"))scene.ToggleGlobe();
             if(Button("Fleet view")){chart.topDown=false;scene.Overview();}GUILayout.EndHorizontal();

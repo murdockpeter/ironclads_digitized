@@ -37,6 +37,13 @@ namespace Ironclads
             if(mode=="james")scene.StartJames();else if(mode=="ulsan")scene.StartUlsan();else if(mode=="pantelleria")scene.StartPantelleria();else {scene.StartScenario(mode=="hampton"||mode=="ironfire");if(mode=="ironfire"){scene.scenario.rulesetId="iron-fire";scene.scenario.hexMode=false;}}
             Check(net.Host(port,-1,"LOBBYTEST01",true),"host startup");Check(!net.CanControl(0),"umpire must assign a ship before controlling it");File.WriteAllText(FileAt("host-ready.txt"),"ready");
             yield return Wait(()=>net.Lobby.players.Count(p=>p.connected)==count+1,"all guests connected");
+            if(mode=="pantelleria") {
+                scene.scenario.pantelleria.combat.ships[13].groups[0].roundsRemaining=19;
+                scene.scenario.pantelleria.combat.ships[13].notes="Host manual combat record";
+                scene.scenario.pantelleria.combat.automation.enabled=true;scene.scenario.pantelleria.combat.phase=2;
+                PantelleriaDamage.Queue(scene.scenario,new DamageHit{attacker=0,target=13,kind=1,manualDamage=1,judgeConfirmed=true,label="Host automatic resolution"});
+                scene.scenario=PantelleriaDamage.Apply(scene.scenario,PantelleriaDamage.Preview(scene.scenario,1));
+            }
             Check(!net.StartMatch(),"start before readiness accepted");
             yield return Wait(()=>net.Lobby.requests.Length==count,"initial control requests");
             foreach(var request in net.Lobby.requests.ToArray())Check(net.DecideRequest(request.id,true),"initial request approval");
@@ -54,6 +61,8 @@ namespace Ironclads
             yield return Wait(()=>GetComponent<BatteryEffects>().ShotsFired==shots,"all salvos on host");scene.scenario.umpireNotes="request-denied";
             yield return Wait(()=>net.Lobby.requests.Any(r=>r.player==Player(1)&&r.ship==1),"first takeover request");
             var first=net.Lobby.requests.First(r=>r.player==Player(1)&&r.ship==1);net.DecideRequest(first.id,false);Check(net.OwnerFor(1)==Player(2),"decline changed owner");scene.scenario.umpireNotes="denied";
+            // Each guest must observe the declined request before the next transfer can supersede it.
+            yield return Wait(()=>Enumerable.Range(1,count).All(i=>File.Exists(FileAt("denied-"+i+".txt"))),"all guests observed declined ownership");
             yield return Wait(()=>net.Lobby.requests.Any(r=>r.player==Player(1)&&r.ship==1),"second takeover request");
             net.DecideRequest(net.Lobby.requests.First(r=>r.player==Player(1)&&r.ship==1).id,true);Check(net.OwnerFor(0)==Player(1)&&net.OwnerFor(1)==Player(1),"multi-ship command");scene.scenario.umpireNotes="transferred";
             yield return Wait(()=>Mathf.Abs(scene.scenario.State(1).engineLoad-.93f)<.001f,"new owner command");yield return new WaitForSeconds(.7f);Check(scene.scenario.State(1).engineLoad==.93f,"stale former owner command applied");
@@ -96,12 +105,13 @@ namespace Ironclads
             if(scene.scenario.Miniatures||scene.scenario.DoB){s.east=cmd.east;s.north=cmd.north;s.heading=cmd.heading;s.speed=4;s.orderedSpeed=5;s.movementUsed=.5f;}
             else {scene.selected=role-1;chart.Place(new Hex(role*2,2));s.heading=60;}
             s.turretHeading=72+role;s.aftTurretHeading=190+role;s.engineLoad=role*.1f;net.SubmitShip(role-1);Check(net.RequestFire(role-1,2),"assigned salvo");
-            if(scene.scenario.Pantelleria){Check(scene.scenario.ships.Length==42,"client loaded all 42 ships");if(role==1){Check(net.CanControl(41),"control final fleet slot");var last=scene.scenario.ships[41];last.east=125.25f;last.north=-75.5f;last.dobOrderedHeading=57;net.SubmitShip(41);Check(net.RequestFire(41,2),"final fleet slot salvo");}else Check(!net.CanControl(41)&&!net.RequestFire(41,2),"reject unauthorized final slot command");}
+            if(scene.scenario.Pantelleria){Check(scene.scenario.ships.Length==42,"client loaded all 42 ships");Check(scene.scenario.pantelleria.combat.ships[13].groups[0].roundsRemaining==19&&scene.scenario.pantelleria.combat.ships[13].notes=="Host manual combat record","host combat/ammo records replicate");Check(scene.scenario.pantelleria.combat.automation.history.Length==1&&Mathf.Abs(PantelleriaCombat.DamageTaken(scene.scenario,13)-1)<.001f,"host automatic damage and dice history replicate");if(role==1){Check(net.CanControl(41),"control final fleet slot");var last=scene.scenario.ships[41];last.east=125.25f;last.north=-75.5f;last.dobOrderedHeading=57;net.SubmitShip(41);Check(net.RequestFire(41,2),"final fleet slot salvo");}else Check(!net.CanControl(41)&&!net.RequestFire(41,2),"reject unauthorized final slot command");}
             int oldEpoch=net.Lobby.epochs[1];
             if(role==1&&count==6)yield return Probe(true);
             yield return Wait(()=>scene.scenario.umpireNotes=="request-denied","takeover phase");
             if(role==1)net.RequestControl(1);
             yield return Wait(()=>scene.scenario.umpireNotes=="denied","decline replicated");Check(net.OwnerFor(1)==Player(2),"decline changed ownership on guest");
+            File.WriteAllText(FileAt("denied-"+role+".txt"),"observed");
             if(role==1)net.RequestControl(1);
             yield return Wait(()=>scene.scenario.umpireNotes=="transferred","transfer replicated");
             if(role==1){Check(net.CanControl(0)&&net.CanControl(1),"multiple assigned ships not controllable");scene.scenario.State(1).engineLoad=.93f;net.SubmitShip(1);}

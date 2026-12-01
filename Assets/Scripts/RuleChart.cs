@@ -74,7 +74,7 @@ namespace Ironclads
         readonly Stack<string> undo=new Stack<string>();
         GUIStyle label;Material chartMat;
         public void Remember(){undo.Push(JsonUtility.ToJson(scene.scenario));if(undo.Count>100)undo.Clear();}
-        public void Undo(){if(scene.network!=null&&!scene.network.CanManage)return;if(undo.Count>0){scene.scenario=JsonUtility.FromJson<Scenario>(undo.Pop());scene.status="Previous board position restored.";}}
+        public void Undo(){if(scene.network!=null&&!scene.network.CanManage)return;if(undo.Count>0){scene.scenario=Scenario.Parse(undo.Pop());scene.UpdateWorld();scene.status="Previous board position restored.";}}
         void Start(){Build();if(scene.scenario.hexMode)Snap();}
         public void Build()
         {
@@ -147,7 +147,7 @@ namespace Ironclads
         }
         public void Move(int sign) {var ship=scene.scenario.ships[scene.selected];Hex h=At(ship.Position),d=Directions[Facing(ship.heading)];Place(new Hex(h.q+sign*d.q,h.r+sign*d.r));}
         public void Turn(int sign){if(scene.network!=null&&!scene.network.CanControl(scene.selected))return;Remember();var s=scene.scenario.ships[scene.selected];s.heading=((Facing(s.heading)+sign+6)%6)*60;scene.network?.SubmitShip(scene.selected);}
-        public void NextTurn(){if(scene.network!=null&&!scene.network.CanManage)return;Remember();scene.animateTime=false;scene.scenario.utc=scene.scenario.Date.AddSeconds(TurnSeconds).ToString("yyyy-MM-ddTHH:mm:ssZ");scene.scenario.turn++;if(scene.scenario.Miniatures)foreach(var ship in scene.scenario.MovingShips){ship.speed=ship.orderedSpeed;ship.astern=ship.orderedAstern;ship.movementUsed=0;}scene.status="Turn advanced 3 minutes. Ship positions remain where the umpire placed them.";}
+        public void NextTurn(){if(scene.network!=null&&!scene.network.CanManage)return;Remember();scene.animateTime=false;scene.scenario.utc=scene.scenario.Date.AddSeconds(TurnSeconds).ToString("yyyy-MM-ddTHH:mm:ssZ");scene.scenario.turn++;if(scene.scenario.Miniatures)foreach(var ship in scene.scenario.MovingShips){ship.speed=ship.orderedSpeed;ship.astern=ship.orderedAstern;ship.movementUsed=0;}PantelleriaDamage.AdvanceClock(scene.scenario);scene.status="Turn advanced 3 minutes. Ship positions remain where the umpire placed them.";}
         public void Export()
         {
             bool mini=scene.scenario.Miniatures;

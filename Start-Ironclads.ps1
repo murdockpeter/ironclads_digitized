@@ -2,13 +2,24 @@ param([switch]$Ferrol,[switch]$IronFire,[switch]$Ulsan,[switch]$PatrickHenry,[sw
 $ironcladsPlayer = Join-Path $PSScriptRoot 'Ironclads.exe'
 if($Pantelleria){
     $ironcladsPlayer=$null
-    foreach($pantelleriaBuild in @('Windows-Pantelleria-BouvetJanes','Windows-Pantelleria-BouvetPaint','Windows-Pantelleria-BouvetStructure','Windows-Pantelleria-BouvetSilhouette','Windows-Pantelleria-Bouvet','Windows-Pantelleria-CanopusDetail','Windows-Pantelleria-CanopusBow','Windows-Pantelleria-Canopus','Windows-Pantelleria-Seas','Windows-Pantelleria-Weathering','Windows-Pantelleria-Detail4','Windows-Pantelleria-Fittings','Windows-Pantelleria-Polish2','Windows-Pantelleria-Rigging','Windows-Pantelleria-Polish','Windows-Pantelleria-Mounts','Windows-Pantelleria-Detail3','Windows-Pantelleria-Flags','Windows-Pantelleria-Detail2','Windows-Pantelleria-Detail1','Windows-Pantelleria')){
+    foreach($pantelleriaBuild in @('Windows-Pantelleria-PanelScroll','Windows-Pantelleria-AutoDamage','Windows-Pantelleria-CombatRecords','Windows-Pantelleria-ReUmberto','Windows-Pantelleria-BouvetJanes','Windows-Pantelleria-BouvetPaint','Windows-Pantelleria-BouvetStructure','Windows-Pantelleria-BouvetSilhouette','Windows-Pantelleria-Bouvet','Windows-Pantelleria-CanopusDetail','Windows-Pantelleria-CanopusBow','Windows-Pantelleria-Canopus','Windows-Pantelleria-Seas','Windows-Pantelleria-Weathering','Windows-Pantelleria-Detail4','Windows-Pantelleria-Fittings','Windows-Pantelleria-Polish2','Windows-Pantelleria-Rigging','Windows-Pantelleria-Polish','Windows-Pantelleria-Mounts','Windows-Pantelleria-Detail3','Windows-Pantelleria-Flags','Windows-Pantelleria-Detail2','Windows-Pantelleria-Detail1','Windows-Pantelleria')){
         $pantelleriaCandidate=Join-Path $PSScriptRoot ('Builds\'+$pantelleriaBuild+'\Ironclads.exe')
         if(Test-Path -LiteralPath $pantelleriaCandidate){$ironcladsPlayer=$pantelleriaCandidate;break}
     }
-    if(-not $ironcladsPlayer){throw 'Pantelleria build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverPantelleriaBouvetJanes.'}
+    if(-not $ironcladsPlayer){throw 'Pantelleria build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverPantelleriaPanelScroll.'}
 }
-if($Campaign){$ironcladsPlayer=Join-Path $PSScriptRoot 'Builds\Windows-CampaignScreenshots\Ironclads.exe';if(-not(Test-Path -LiteralPath $ironcladsPlayer)){$ironcladsPlayer=Join-Path $PSScriptRoot 'Builds\Windows-CampaignOOB\Ironclads.exe'};if(-not(Test-Path -LiteralPath $ironcladsPlayer)){$ironcladsPlayer=Join-Path $PSScriptRoot 'Builds\Windows-CampaignVisuals\Ironclads.exe'};if(-not(Test-Path -LiteralPath $ironcladsPlayer)){$ironcladsPlayer=Join-Path $PSScriptRoot 'Builds\Windows-CampaignGeography\Ironclads.exe'};if(-not(Test-Path -LiteralPath $ironcladsPlayer)){$ironcladsPlayer=Join-Path $PSScriptRoot 'Builds\Windows-BreakoutCampaign\Ironclads.exe'};if(-not(Test-Path -LiteralPath $ironcladsPlayer)){throw 'Campaign build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverBreakoutGeography.'}}
+if($Campaign){
+    $ironcladsPlayer=$null
+    foreach($campaignBuild in @('Windows-CampaignSideFilter','Windows-CampaignScreenshots','Windows-CampaignOOB','Windows-CampaignVisuals','Windows-CampaignGeography','Windows-BreakoutCampaign')){
+        $campaignCandidate=Join-Path $PSScriptRoot ('Builds\'+$campaignBuild+'\Ironclads.exe')
+        if(Test-Path -LiteralPath $campaignCandidate){$ironcladsPlayer=$campaignCandidate;break}
+    }
+    if(-not $ironcladsPlayer){throw 'Campaign build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverCampaignSideFilter.'}
+}
+if(-not($Pantelleria -or $Campaign -or $CloseAction -or $Ulsan)){
+    $acwPlayer=Join-Path $PSScriptRoot 'Builds\Windows-CampaignSideFilter\Ironclads.exe'
+    if(Test-Path -LiteralPath $acwPlayer){$ironcladsPlayer=$acwPlayer}
+}
 if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { $ironcladsPlayer = Join-Path $PSScriptRoot 'Builds\Windows-Pantelleria\Ironclads.exe' }
 if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { $ironcladsPlayer = Join-Path $PSScriptRoot 'Builds\Windows-CampaignGeography\Ironclads.exe' }
 if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { $ironcladsPlayer = Join-Path $PSScriptRoot 'Builds\Windows-BreakoutCampaign\Ironclads.exe' }

@@ -22,6 +22,7 @@ namespace Ironclads
     }
     [Serializable] public class PantelleriaState
     {
+        public CombatFleetState combat;public int combatDataVersion;
         public int version=1;
         public string[] divisionOrders=Enumerable.Repeat("",14).ToArray();
         public float[] damagePercent=new float[42];
@@ -83,12 +84,13 @@ namespace Ironclads
                 var p=leader+right*(nationalDivision*800*.9144f)-forward*((i-first)*500*.9144f);
                 s.ships[i]=new ShipState(spec.name,p.x,p.z,Courses[spec.nation]){speed=15,orderedSpeed=15,engineLoad=.6f};
             }
-            s.umpireNotes="Fictional scenario, In Mahan's Wake pp.70–71. Initial 15 kn follows scenario; Terrible annex reference is 14 kn. Division columns (500 yd spacing, 800 yd lanes) are an editable implementation preset. Shipboard clock assumes UTC+1. Combat, damage, signaling and victory are umpire-run.";return s;
+            s.umpireNotes="Fictional scenario, In Mahan's Wake pp.70–71. Initial 15 kn follows scenario; Terrible annex reference is 14 kn. Division columns (500 yd spacing, 800 yd lanes) are an editable implementation preset. Shipboard clock assumes UTC+1. Combat, damage, signaling and victory are umpire-run.";PantelleriaCombat.Ensure(s);return s;
         }
         public static void Validate(Scenario s)
         {
             var p=s.pantelleria;if(p==null||p.version!=1||p.damagePercent==null||p.damagePercent.Length!=42||p.sunk==null||p.sunk.Length!=42||p.divisionOrders==null||p.divisionOrders.Length!=14)throw new InvalidDataException("Invalid Pantelleria orders / result ledger.");
             if(p.damagePercent.Any(v=>!float.IsFinite(v)||v<0||v>100)||p.divisionOrders.Any(v=>v==null||v.Length>1000))throw new InvalidDataException("Invalid Pantelleria damage or orders.");
+            PantelleriaCombat.Validate(s);
         }
     }
     public static class DawnFleet

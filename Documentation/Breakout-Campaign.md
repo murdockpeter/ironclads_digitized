@@ -6,9 +6,17 @@ Launch the private umpire campaign with:
 .\Start-Ironclads.ps1 -Campaign
 ```
 
-The current Windows player is `Builds/Windows-CampaignGeography/Ironclads.exe -breakout-campaign` (1.9.2-dev). The campaign desk is also available from the Stonewall sidebar and the Scenarios panel in this build. The launcher prefers this build when there is no root-level executable.
+The current Windows player is `Builds/Windows-CampaignSideFilter/Ironclads.exe -breakout-campaign` (**1.12.2-dev**). The launcher prefers it for Campaign and Civil War tactical launches. From the tactical view, click **Open Operational Map — ACW Breakout** near the top of the left panel; press **H** first if controls are hidden. The Scenarios panel also has this shortcut. Returning to the operational map resumes the existing desk.
 
 This implements the supplied **22 December 1864, 1800** command problems. It is separate from the **28 March 1865** Stonewall at the Gates encounter. Stonewall, Mahopac and Sangamon are not silently added to the December roster, and the March module's fixed gate, 60-turn limit and one-ironclad escape rule do not apply. Establish your own viable-force and Atlantic-arrival criteria under Clock.
+
+## Side visibility
+
+The **MAP POSITIONS** buttons above the desk tabs select **All positions**, **Union only**, or **Confederate only**. The filter applies to ships, support resources, their labels, selection highlights, click targets and the colored off-map staging areas. Geographic stations and the basemap remain visible. Marker navigation and the expanded roster follow the active side filter.
+
+Filtering keeps the current camera view and all authoritative positions and campaign records. If the selected marker belongs to the side being hidden, selection moves to the first visible marker; pending point placement and range measurements are canceled. **All positions** restores both rosters. The choice persists while hiding the UI with **H** and when returning from the tactical table; a fresh application starts with All positions.
+
+This is a local map display filter in the private umpire desk. Plans, orders, reports, save files and player dispatch rules retain their existing scope.
 
 ## 3D operational board
 
@@ -16,7 +24,7 @@ The map uses the repository's cached **GSHHG full-resolution coastline**, supple
 
 The eight named stations are approximate geographic viewing/placement presets. They do not mark surveyed historical obstructions or initial deployments. The basemap is modern: later channel cuts, dredging and reclamation may appear. It is **not an 1864 shoreline reconstruction or a bathymetric/depth chart**. Navigability and successful escape remain umpire rulings.
 
-All 19 vessels have selectable 3D markers. Ironclads have generic casemates; Onondaga has a generic double-turret marker; other vessels use generic supporting-ship markers. These are campaign tokens, not new historical ship reconstructions. Unassigned vessels appear in side-colored staging boxes, which do not imply deployed positions or intelligence known to either side.
+The default roster has 25 named vessels and 31 support-resource groups with selectable 3D markers. Ironclads have generic casemates; Onondaga has a generic double-turret marker; other vessels use generic supporting-ship markers. These are campaign tokens, not new historical ship reconstructions. Unassigned vessels appear in side-colored staging boxes, which do not imply deployed positions or intelligence known to either side.
 
 - Click a ship to select it. The Vessels tab contains its actual status and commander assignment.
 - WASD pans relative to the view; hold Shift for faster movement. Keyboard panning pauses while typing in a field; click the map to resume. Right mouse drag orbits, middle mouse drag pans, and the wheel zooms. Use Overview, Inspect ship, North up and Top / perspective as needed. Clock includes buttons to zoom to each river sector; these are useful for seeing the narrow upper James.
@@ -99,3 +107,8 @@ Unity 6000.2.12f1:
 The build runs `BreakoutCampaignReview.Run`: preparation controls, exact due-time boundaries, held and released reports, export secrecy, recipient isolation, malformed-save rejection, schema migration and disk save/backup checks. Its result is written to `Artifacts/CampaignVerification/editor-verification.txt`. `CampaignGeographyReview.Run` also checks station water placement, coordinate conversion, metric scale, terrain loading and upward surface normals.
 
 Run `./Tools/Verify-Campaign.ps1` for standalone verification. It renders an off-screen window without taking focus, captures the overview, selected ship and all eight tabs, checks all 19 markers, marker placement, clock/save behavior, tactical-state isolation, visible rendering and camera restoration. It writes `runtime-verification.txt`, example dispatches and screenshots to `Artifacts/CampaignVerification/Runtime`. Verification uses temporary campaign state and does not overwrite the umpire's campaign save. Direct `-verify-campaign <output-folder>` is also supported, but a fully hidden Unity window produces black screenshots and fails the rendering check.
+
+
+## Side-filter delivery verification
+
+Version 1.12.2-dev passed the campaign/geography editor reviews and the rendered campaign regression, including side-filtered ships/support, disabled hidden click targets, visible-side selection and cycling, H/tactical-return persistence, and unchanged campaign JSON. Tactical screenshots confirm the operational-map shortcut on both the Hampton Roads and Stonewall panels. Reports and captures are under Artifacts/CampaignSideFilter/.

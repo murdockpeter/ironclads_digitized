@@ -24,7 +24,7 @@ namespace Ironclads
     }
     [Serializable] public class TablePacket
     {
-        public int protocol=10,ship,q,r,facing,sequence,ack,side,player,epoch,generation,request;
+        public int protocol=12,ship,q,r,facing,sequence,ack,side,player,epoch,generation,request;
         public float load,turret,aftTurret,dobMoved,orderedHeading,east,north,heading,speed,orderedSpeed,movementUsed;
         public int turnClass=3,turnNumber;
         public bool astern,orderedAstern,boilers,ready;
@@ -33,7 +33,7 @@ namespace Ironclads
     }
     public partial class MultiplayerSession : MonoBehaviour
     {
-        public const int Protocol=10,MaxPlayers=32;
+        public const int Protocol=12,MaxPlayers=32;
         public int PlayerCapacity=>scene.scenario.CloseAction||scene.scenario.Pantelleria?32:7;
         public MaritimeScene scene;
         public bool Active {get;private set;}
@@ -50,7 +50,7 @@ namespace Ironclads
         public bool CanManage=>!Active||IsHost;
         public static int Owner(int ship)=>ship==2?0:ship==3?1:ship;
         public int OwnerFor(int ship)=>ship>=0&&ship<Lobby.owners.Length?Lobby.owners[ship]:-1;
-        public bool CanControl(int ship)=>ship>=0&&ship<scene.scenario.ShipSlots&&(!scene.scenario.Pantelleria||!scene.scenario.pantelleria.sunk[ship])&&(!Active||Lobby.running&&Lobby.scenarioId==scene.scenario.scenarioId&&Lobby.rulesetId==scene.scenario.rulesetId&&(IsHost||Connected)&&OwnerFor(ship)==LocalPlayer);
+        public bool CanControl(int ship)=>ship>=0&&ship<scene.scenario.ShipSlots&&(!scene.scenario.Pantelleria||!PantelleriaDamage.Destroyed(scene.scenario,ship))&&(!Active||Lobby.running&&Lobby.scenarioId==scene.scenario.scenarioId&&Lobby.rulesetId==scene.scenario.rulesetId&&(IsHost||Connected)&&OwnerFor(ship)==LocalPlayer);
         public string PlayerLabel(int id)=>id<0?"Unassigned":(Lobby.players.FirstOrDefault(p=>p.id==id)?.name??"Unknown")+" #"+id;
         public int ShipSide(int ship)=>scene.scenario.CloseAction?CloseActionScenario.Spec(scene.scenario,ship).side:scene.scenario.James?(ship<3?0:1):scene.scenario.DoB?DawnFleet.Side(scene.scenario,ship):Owner(ship);
         sealed class Client
@@ -194,7 +194,7 @@ namespace Ironclads
             Publish();Broadcast(new TablePacket{type="fire",ship=ship,side=side});return true;
         }
         internal bool VerificationSend(TablePacket packet)=>Send(packet);
-        bool Authorized(Client c,TablePacket p)=>Lobby.running&&p.ship>=0&&p.ship<Lobby.owners.Length&&(!scene.scenario.Pantelleria||!scene.scenario.pantelleria.sunk[p.ship])&&OwnerFor(p.ship)==c.player&&p.epoch==Lobby.epochs[p.ship]&&p.generation==Lobby.generation&&p.scenarioId==scene.scenario.scenarioId&&p.rulesetId==scene.scenario.rulesetId&&p.turnNumber==scene.scenario.turn;
+        bool Authorized(Client c,TablePacket p)=>Lobby.running&&p.ship>=0&&p.ship<Lobby.owners.Length&&(!scene.scenario.Pantelleria||!PantelleriaDamage.Destroyed(scene.scenario,p.ship))&&OwnerFor(p.ship)==c.player&&p.epoch==Lobby.epochs[p.ship]&&p.generation==Lobby.generation&&p.scenarioId==scene.scenario.scenarioId&&p.rulesetId==scene.scenario.rulesetId&&p.turnNumber==scene.scenario.turn;
         void Update()
         {
             if(!Active||transport==null)return;

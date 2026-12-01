@@ -42,7 +42,7 @@ namespace Ironclads
         public void EndTurn()
         {
             if(scene.network!=null&&!scene.network.CanManage)return;GetComponent<RuleChart>().Remember();var s=scene.scenario;s.utc=s.Date.AddSeconds(s.dobTurnSeconds).ToString("yyyy-MM-ddTHH:mm:ssZ");s.turn++;
-            foreach(var ship in s.ships)ship.dobMovedSeconds=0;scene.status="DoB turn advanced; movement rulers reset. Positions retained; adjudicate detection, fire and damage.";
+            foreach(var ship in s.ships)ship.dobMovedSeconds=0;PantelleriaDamage.AdvanceClock(s);scene.status="DoB turn advanced; movement rulers reset. Positions retained; adjudicate detection, fire and damage.";
         }
         public bool Place(int ship,Vector3 point)
         {

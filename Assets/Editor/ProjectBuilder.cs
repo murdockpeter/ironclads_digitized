@@ -15,6 +15,11 @@ namespace Ironclads.Editor
     public static class ProjectBuilder
     {
         const string ScenePath="Assets/Scenes/Ferrol.unity";
+        public static void DeliverCampaignSideFilter(){BreakoutCampaignReview.Run();CampaignGeographyReview.Run();PlayerSettings.bundleVersion="1.12.2-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-CampaignSideFilter");}
+        public static void DeliverPantelleriaPanelScroll(){PlayerSettings.bundleVersion="1.12.1-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-PanelScroll");}
+        public static void DeliverPantelleriaAutoDamage(){PantelleriaDamageReview.Run();PantelleriaCombatReview.Run();PantelleriaReview.Run();CanopusAssetBuilder.Review();BouvetAssetBuilder.Review();ReUmbertoAssetBuilder.Review();PlayerSettings.bundleVersion="1.12.0-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-AutoDamage");}
+        public static void DeliverPantelleriaCombat(){PantelleriaCombatReview.Run();PantelleriaReview.Run();CanopusAssetBuilder.Review();BouvetAssetBuilder.Review();ReUmbertoAssetBuilder.Review();PlayerSettings.bundleVersion="1.11.0-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-CombatRecords");}
+        public static void DeliverPantelleriaReUmberto(){ReUmbertoAssetBuilder.Rebuild();PantelleriaReview.Run();CanopusAssetBuilder.Review();BouvetAssetBuilder.Review();ReUmbertoAssetBuilder.Review();PlayerSettings.bundleVersion="1.10.24-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-ReUmberto");}
         public static void Deliver(){Prepare();BuildWindows();}
         public static void DeliverPantelleria(){PantelleriaReview.Run();PantelleriaReview.VerifyTransportCapacity();PlayerSettings.bundleVersion="1.10.0-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria");}
         public static void DeliverPantelleriaDetail(){PantelleriaReview.Run();PlayerSettings.bundleVersion="1.10.1-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Detail1");}

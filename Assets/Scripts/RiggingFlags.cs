@@ -25,6 +25,7 @@ namespace Ironclads
         Transform Group(string name){var group=new GameObject(name).transform;group.SetParent(transform,false);return group;}
         void BuildRigging(float length,float deck,int ship)
         {
+            bool singleMast=Mathf.Abs(foreRiggingTop.z-aftRiggingTop.z)<.01f;
             DressingRoot=Group("Full dress decorative rigging");SignalRoot=Group("Decorative yardarm hoists");
             var anchors=new[]{new Vector3(0,staffDeckHeights.x+2.2f,length*.46f),foreRiggingTop,aftRiggingTop,new Vector3(0,staffDeckHeights.y+2.2f,-length*.46f)};
             for(int end=0;end<2;end++) {
@@ -32,7 +33,8 @@ namespace Ironclads
             }
             int sequence=0;
             for(int span=0;span<3;span++) {
-                int count=span==1?10:8;float sag=span==1?1.8f:.8f;var a=anchors[span];var b=anchors[span+1];var points=new Vector3[25];
+                if(singleMast&&span==1)continue;
+                int count=singleMast?13:span==1?10:8;float sag=span==1?1.8f:.8f;var a=anchors[span];var b=anchors[span+1];var points=new Vector3[25];
                 for(int i=0;i<points.Length;i++)points[i]=Catenary(a,b,i/(float)(points.Length-1),sag);
                 MakeRope(DressingRoot,"Dressing line "+span,points,.022f,Shipwright.Rope);
                 for(int i=0;i<count;i++) {
@@ -44,7 +46,8 @@ namespace Ironclads
             sequence=0;
             foreach(int end in new[]{-1,1})foreach(int side in new[]{-1,1}) {
                 var mast=end>0?foreRiggingTop:aftRiggingTop;
-                var bottom=new Vector3(side*3.2f,deck+.025f,mast.z);var top=new Vector3(side*3.5f,mast.y-2,mast.z);
+                float yard=singleMast&&end<0?2.0f:3.5f;
+                var bottom=new Vector3(side*(yard-.3f),deck+.025f,mast.z);var top=new Vector3(side*yard,mast.y-2,mast.z);
                 MakeRope(SignalRoot,"Yardarm flag halyard",new[]{bottom,top},.018f,Shipwright.Rope);
                 for(int i=0;i<3;i++) {
                     int pattern=(ship*3+sequence*5+Nation)%16;

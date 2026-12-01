@@ -1,4 +1,11 @@
 # Ironclads — Ferrol & Hampton Roads
+**ACW operational map (1.12.2-dev).** Launch `./Start-Ironclads.ps1 -Campaign`. **MAP POSITIONS** offers All positions / Union only / Confederate only for ships and support markers, with filtered labels and selection. **Open Operational Map — ACW Breakout** is available near the top of the Civil War tactical panels. [Campaign guide](Documentation/Breakout-Campaign.md).
+
+**Pantelleria optional automatic damage (1.12.1-dev).** The judge can enable confirmed-hit damage and critical determination across all 42 vessels: queue a phase, preview seeded dice and supported consequences, then apply with Undo. Includes shell/armor calculations, mounting and engineering losses, fires/flooding, magazine effects, saved audit logs and explicit reviews for unresolved cases. Manual play remains available; to-hit, damage-control and listed exceptions are still judged. Launch `./Start-Ironclads.ps1 -Pantelleria` and open **Auto damage**. [Resolver guide](Documentation/Pantelleria-Automatic-Damage.md) · [Fleet records and coverage](Documentation/Pantelleria-Combat-Records.md).
+
+The left admin panel now includes a bottom horizontal scrollbar for wide controls, alongside vertical scrolling.
+
+**Re Umberto replacement (1.10.24-dev).** An independent Italian hull with a single military mast, forward funnels abreast, open twin barbettes and a fitted deck. 158,752 vertices and 834 mesh components, comparable to the generated model. Launch `./Start-Ironclads.ps1 -Pantelleria`; select Italy / Italian 1st / Re Umberto and Inspect selected ship. Sicilia and Sardegna remain generated pending individual research. [Sources, limits and comparison](Documentation/ReUmberto-Replacement-Prototype.md).
 
 **Bouvet Jane's reference revision (1.10.23-dev).** The supplied page guides a 121.01 m waterline, 8.53 m bow gun axis and 6.40 m aft/wing axes, with a revised quarterdeck, clustered amidship guns and stacked bridge galleries. Mixed gunhouse paint is retained. 161,965 vertices and 946 mesh components. Launch `./Start-Ironclads.ps1 -Pantelleria`; select France / French 3rd / Bouvet. [Measurements, model and source limits](Documentation/Bouvet-Replacement-Prototype.md).
 

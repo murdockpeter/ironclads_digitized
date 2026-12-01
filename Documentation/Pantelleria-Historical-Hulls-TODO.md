@@ -32,6 +32,16 @@ The [Bouvet replacement](Bouvet-Replacement-Prototype.md) adds an independent Fr
 - [x] Separate dark side-gunhouse and light axial-gunhouse finishes using period photographic tonal contrast; reduce painted-roof highlights.
 - [ ] Verify original offsets and the exact February 1901 fittings and paint, including the after axial gunhouse.
 
+## Re Umberto replacement prototype
+
+The [Re Umberto replacement](ReUmberto-Replacement-Prototype.md) is an independent Italian lead-ship asset. Period profile/plan and gun-mount drawings guide its single mast, abreast forward funnels, broad open barbettes and deck arrangement.
+
+- [x] Register Brassey 1896 plate 66, Noble's mounting section, official vessel dimensions and period visual references.
+- [x] Build a separate hull/deck asset, interpreted outline stations and three exhaust anchors.
+- [x] Preserve eighteen active muzzle slots, two trainable main mounts, Italian colours, weathering, water contact and the comparison control.
+- [ ] Obtain original offsets and verify exact February 1901 fittings and paint.
+- [ ] Research Sicilia and Sardegna separately before sharing geometry; the class schematic explicitly notes dimensional differences.
+
 ## Existing materials
 
 - [x] Inventory all 42 ships and their 24 current model assignments from [the scenario roster](../Assets/Scripts/PantelleriaScenario.cs).
