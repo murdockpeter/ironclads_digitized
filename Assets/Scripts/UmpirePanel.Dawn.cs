@@ -14,7 +14,7 @@ namespace Ironclads
         void DawnGUI()
         {
             if(shownScenario!=scene.scenario.scenarioId){shownScenario=scene.scenario.scenarioId;SyncScenarioFields();}
-            if(!scene.showOverlay){GUI.Label(new Rect(20,20,320,30),"H · Show Ulsan controls",body);return;}
+            if(!scene.showOverlay){HiddenViewLabels();return;}
             var s=scene.scenario;var naval=scene.dawn;
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);GUILayout.BeginArea(new Rect(20,15,290,Screen.height-30));
             GUILayout.Label("ULSAN",title);GUILayout.Label("DAWN OF THE BATTLESHIP · 14 AUG 1904",sub);

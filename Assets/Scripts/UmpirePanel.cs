@@ -62,13 +62,14 @@ namespace Ironclads
         void Error(Exception e){scene.status=e.Message;}
         void OnGUI()
         {
+            if(releaseSaveFocus){GUI.FocusControl(null);GUIUtility.keyboardControl=0;releaseSaveFocus=false;}
             if(BreakoutDesk.IsOpen(scene))return;
             if(scene==null||scene.view==null)return;if(title==null)Styles();if(chart==null)chart=GetComponent<RuleChart>();
             if(scene.scenario.CloseAction){CloseActionGUI();return;}
             if(scene.scenario.James){JamesGUI();return;}
             if(scene.scenario.DoB){if(scene.dawn==null||scene.vessels.Length!=scene.scenario.ShipSlots)scene.UpdateWorld();if(scene.scenario.Pantelleria)PantelleriaGUI();else DawnGUI();return;}
             if(shownScenario!=scene.scenario.scenarioId){shownScenario=scene.scenario.scenarioId;SyncScenarioFields();}
-            if(!scene.showOverlay){GUI.Label(new Rect(20,20,300,30),"H  •  Show umpire controls",body);return;}
+            if(!scene.showOverlay){HiddenViewLabels();return;}
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);
             GUILayout.BeginArea(new Rect(20,16,290,Screen.height-30));
             GUILayout.Label("IRONCLADS",title);GUILayout.Label(scene.scenario.Hampton?"HAMPTON ROADS  /  9 MARCH 1862":"FERROL  /  24 MARCH 1865",sub);GUILayout.Space(4);
@@ -367,6 +368,7 @@ namespace Ironclads
         }
         void SaveLoad()
         {
+            if(scene.scenario.Pantelleria)NamedSaves();
             bool previousEnabled=GUI.enabled;GUI.enabled=true;
             GUILayout.BeginHorizontal();
             if(Button("Save table"))try{scene.scenario.Save();scene.status="Saved: "+scene.scenario.TableSavePath;}catch(Exception e){Error(e);}

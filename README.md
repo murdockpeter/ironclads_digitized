@@ -1,4 +1,18 @@
 # Ironclads — Ferrol & Hampton Roads
+**Pantelleria observability (1.12.9-dev).** Short right-click a ship and choose **Show sighting / identification rings**. The daylight guide distinguishes heavy smoke, ship sighting, optional nationality/class possibilities and the 100% detection band. Right-drag still orbits. Identification remains a judge/D10 decision; the private map is not fog of war. [Rules, initial contact times and controls](Documentation/Pantelleria-Observability.md).
+
+**Pantelleria one-button fleet turns (1.12.8-dev).** Set courses/speeds in **Fleet / orders**, then choose **Move ALL ships — 3 minutes** or **30 minutes**. One click applies the plotted orders, moves both sides and advances the clock. One Undo restores the whole turn. [Fleet turn guide](Documentation/Pantelleria-Fleet-Turns.md).
+
+**Pantelleria compass (1.12.7-dev).** Click the compass beside the ship name to orient North toward the top of the view. Its red needle shows true North as you orbit. Location, zoom, tilt, selected ship and game state are retained. The desktop resume shortcut uses this build. [Compass guide](Documentation/Pantelleria-Compass.md).
+
+**Pantelleria desktop resume (1.12.6-dev).** **Pantelleria - Resume Last Save** opens the newest named or original quick save without modifying it. Command: `./Start-Ironclads.ps1 -ResumePantelleria`. [Shortcut guide](Documentation/Pantelleria-Resume-Shortcut.md).
+
+**Pantelleria H display cycle (1.12.5-dev).** Press H once for panels hidden with ship labels visible, again for a clean 3D view, and a third time to restore the normal interface. Camera controls and placement remain available. [Display modes guide](Documentation/Pantelleria-Display-Modes.md).
+
+**Pantelleria named saves (1.12.4-dev).** Open **Results / save**, enter a name and choose **Save as named game**. Select an existing game to load or update; updates retain the previous version as a backup. Original quick saves remain available. [Named saves guide](Documentation/Pantelleria-Named-Saves.md).
+
+**Pantelleria click placement (1.12.3-dev).** Choose **Click to reposition ships**, click a hull or square marker, then click its new water position. Right-click cancels a pending move; Undo restores the previous state. Heading, speed, clock and movement allowance are retained. Works with H-hidden controls. Launch `./Start-Ironclads.ps1 -Pantelleria`. [Placement guide](Documentation/Pantelleria-Click-Placement.md).
+
 **ACW operational map (1.12.2-dev).** Launch `./Start-Ironclads.ps1 -Campaign`. **MAP POSITIONS** offers All positions / Union only / Confederate only for ships and support markers, with filtered labels and selection. **Open Operational Map — ACW Breakout** is available near the top of the Civil War tactical panels. [Campaign guide](Documentation/Breakout-Campaign.md).
 
 **Pantelleria optional automatic damage (1.12.1-dev).** The judge can enable confirmed-hit damage and critical determination across all 42 vessels: queue a phase, preview seeded dice and supported consequences, then apply with Undo. Includes shell/armor calculations, mounting and engineering losses, fires/flooding, magazine effects, saved audit logs and explicit reviews for unresolved cases. Manual play remains available; to-hit, damage-control and listed exceptions are still judged. Launch `./Start-Ironclads.ps1 -Pantelleria` and open **Auto damage**. [Resolver guide](Documentation/Pantelleria-Automatic-Damage.md) · [Fleet records and coverage](Documentation/Pantelleria-Combat-Records.md).

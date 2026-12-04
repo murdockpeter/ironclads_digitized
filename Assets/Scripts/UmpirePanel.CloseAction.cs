@@ -15,7 +15,7 @@ namespace Ironclads
         public void ShowCloseActionTab(int value){caTab=Mathf.Clamp(value,0,7);scroll=Vector2.zero;}
         void CloseActionGUI()
         {
-            if(!scene.showOverlay){GUI.Label(new Rect(20,20,340,30),"H / Show Close Action controls",body);return;}
+            if(!scene.showOverlay){HiddenViewLabels();return;}
             CAT.Bind();var state=scene.scenario.closeAction;int selected=scene.selected;
             if(caShown!=selected){caShown=selected;var draft=CAT.Draft(selected);caPlot=draft.plot;caTasks=(string[])draft.tasks.Clone();caAddress=CloseActionRules.Address(CloseActionRules.Bow(scene.scenario.ships[selected]));caNote=state.logs[selected].notes;caBgn="";CAT.target=Enumerable.Range(0,state.logs.Length).First(i=>CloseActionScenario.Spec(scene.scenario,i).side!=CloseActionScenario.Spec(scene.scenario,selected).side);}
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);GUILayout.BeginArea(new Rect(20,15,290,Screen.height-30));

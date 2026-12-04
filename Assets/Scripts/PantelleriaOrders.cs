@@ -8,8 +8,8 @@ namespace Ironclads
         int[] CommandableDivision(int division)
         {
             if(!scene.scenario.Pantelleria||division<0||division>=14)return new int[0];
-            var ships=PantelleriaScenario.Members(division).Where(i=>!scene.scenario.pantelleria.sunk[i]).ToArray();
-            if(ships.Any(i=>!Own(i))){scene.status="You must command every afloat ship in this division to issue a group action.";return new int[0];}return ships;
+            var ships=PantelleriaScenario.Members(division).Where(i=>!PantelleriaDamage.Destroyed(scene.scenario,i)).ToArray();
+            if(ships.Any(i=>!Own(i))&&scene.network!=null&&!scene.network.CanManage){scene.status="Command every afloat ship in this division, or use the host / umpire seat, to issue a group action.";return new int[0];}return ships;
         }
         public bool PlotDivision(int division,float course,float speed)
         {

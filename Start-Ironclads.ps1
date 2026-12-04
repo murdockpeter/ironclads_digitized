@@ -1,12 +1,13 @@
-param([switch]$Ferrol,[switch]$IronFire,[switch]$Ulsan,[switch]$PatrickHenry,[switch]$SuppliedModels,[switch]$James1865,[switch]$CloseAction,[switch]$Campaign,[switch]$Pantelleria)
+param([switch]$Ferrol,[switch]$IronFire,[switch]$Ulsan,[switch]$PatrickHenry,[switch]$SuppliedModels,[switch]$James1865,[switch]$CloseAction,[switch]$Campaign,[switch]$Pantelleria,[switch]$ResumePantelleria)
+if($ResumePantelleria){$Pantelleria=$true}
 $ironcladsPlayer = Join-Path $PSScriptRoot 'Ironclads.exe'
 if($Pantelleria){
     $ironcladsPlayer=$null
-    foreach($pantelleriaBuild in @('Windows-Pantelleria-PanelScroll','Windows-Pantelleria-AutoDamage','Windows-Pantelleria-CombatRecords','Windows-Pantelleria-ReUmberto','Windows-Pantelleria-BouvetJanes','Windows-Pantelleria-BouvetPaint','Windows-Pantelleria-BouvetStructure','Windows-Pantelleria-BouvetSilhouette','Windows-Pantelleria-Bouvet','Windows-Pantelleria-CanopusDetail','Windows-Pantelleria-CanopusBow','Windows-Pantelleria-Canopus','Windows-Pantelleria-Seas','Windows-Pantelleria-Weathering','Windows-Pantelleria-Detail4','Windows-Pantelleria-Fittings','Windows-Pantelleria-Polish2','Windows-Pantelleria-Rigging','Windows-Pantelleria-Polish','Windows-Pantelleria-Mounts','Windows-Pantelleria-Detail3','Windows-Pantelleria-Flags','Windows-Pantelleria-Detail2','Windows-Pantelleria-Detail1','Windows-Pantelleria')){
+    foreach($pantelleriaBuild in @('Windows-Pantelleria-Observability','Windows-Pantelleria-FleetTurns','Windows-Pantelleria-Compass','Windows-Pantelleria-Resume','Windows-Pantelleria-DisplayModes','Windows-Pantelleria-NamedSaves','Windows-Pantelleria-Placement','Windows-Pantelleria-PanelScroll','Windows-Pantelleria-AutoDamage','Windows-Pantelleria-CombatRecords','Windows-Pantelleria-ReUmberto','Windows-Pantelleria-BouvetJanes','Windows-Pantelleria-BouvetPaint','Windows-Pantelleria-BouvetStructure','Windows-Pantelleria-BouvetSilhouette','Windows-Pantelleria-Bouvet','Windows-Pantelleria-CanopusDetail','Windows-Pantelleria-CanopusBow','Windows-Pantelleria-Canopus','Windows-Pantelleria-Seas','Windows-Pantelleria-Weathering','Windows-Pantelleria-Detail4','Windows-Pantelleria-Fittings','Windows-Pantelleria-Polish2','Windows-Pantelleria-Rigging','Windows-Pantelleria-Polish','Windows-Pantelleria-Mounts','Windows-Pantelleria-Detail3','Windows-Pantelleria-Flags','Windows-Pantelleria-Detail2','Windows-Pantelleria-Detail1','Windows-Pantelleria')){
         $pantelleriaCandidate=Join-Path $PSScriptRoot ('Builds\'+$pantelleriaBuild+'\Ironclads.exe')
         if(Test-Path -LiteralPath $pantelleriaCandidate){$ironcladsPlayer=$pantelleriaCandidate;break}
     }
-    if(-not $ironcladsPlayer){throw 'Pantelleria build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverPantelleriaPanelScroll.'}
+    if(-not $ironcladsPlayer){throw 'Pantelleria build missing. Build with Ironclads.Editor.ProjectBuilder.DeliverPantelleriaObservability.'}
 }
 if($Campaign){
     $ironcladsPlayer=$null
@@ -46,6 +47,7 @@ if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { $ironcladsPlayer = Join-Pa
 if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { $ironcladsPlayer = Join-Path $PSScriptRoot 'Builds\Windows-Multiplayer\Ironclads.exe' }
 if (-not (Test-Path -LiteralPath $ironcladsPlayer)) { throw 'Builds\Windows-Multiplayer\Ironclads.exe is missing. Build with Ironclads.Editor.ProjectBuilder.DeliverLobby.' }
 $ironcladsArguments = @('-screen-fullscreen','0','-screen-width','1600','-screen-height','1000')
+if($ResumePantelleria){$ironcladsArguments+='-resume-pantelleria'}
 if($Campaign){$ironcladsArguments+='-breakout-campaign'}
 if($Pantelleria){$ironcladsArguments+="-pantelleria"}elseif($CloseAction){$ironcladsArguments+="-close-action"}elseif($James1865){$ironcladsArguments+='-james-1865'}elseif($Ulsan){$ironcladsArguments+='-ulsan'}elseif($SuppliedModels){$ironcladsArguments+='-hampton-roads';$ironcladsArguments+='-supplied-models'}elseif($PatrickHenry){$ironcladsArguments+='-hampton-roads';$ironcladsArguments+='-patrick-henry'}elseif(-not $Ferrol -and -not $Campaign){$ironcladsArguments+='-hampton-roads'}
 if($IronFire -and -not $CloseAction -and -not $Ulsan -and -not $James1865 -and -not $Pantelleria){$ironcladsArguments+='-iron-fire'}

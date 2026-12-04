@@ -122,10 +122,153 @@ namespace Ironclads
             chart.Undo();Check(before==JsonUtility.ToJson(scene.scenario),"Undo restores the complete pre-resolution phase and queued hits");
             scene.scenario=Scenario.Parse(initial);scene.UpdateWorld();panel.ShowPantelleriaTab(0);
         }
+        IEnumerator ReviewClickPlacement(MaritimeScene scene)
+        {
+            var naval=scene.dawn;var chart=GetComponent<RuleChart>();
+            string original=JsonUtility.ToJson(scene.scenario);
+            // Exercise every hull, including generated ships and prefab replacements.
+            for(int i=0;i<42;i++)
+            {
+                scene.Focus(i);scene.distance=1800;scene.pitch=70;scene.SetCamera();
+                naval.SetClickPlacement(true);
+                var point=scene.view.WorldToScreenPoint(scene.scenario.ships[i].Position+Vector3.up*4);
+                Check(naval.PlacementClick(point)&&scene.selected==i&&naval.PlacementShip==i,"click-select ship "+i);
+            }
+            scene.Focus(10);scene.distance=1800;scene.pitch=70;scene.SetCamera();
+            naval.SetClickPlacement(true);
+            var ship=scene.scenario.ships[10];Vector3 before=ship.Position,destination=before+new Vector3(320,0,220);
+            Vector2 water=scene.view.WorldToScreenPoint(destination);
+            Check(!naval.PlacementClick(water)&&ship.Position==before,"water click without a selected ship does not move anything");
+            Check(naval.PlacementClick(scene.view.WorldToScreenPoint(before+Vector3.up*4))&&ship.Position==before,"first click arms without moving");
+            Check(!naval.PlacementClick(new Vector2(50,Screen.height/2))&&naval.PlacementShip==10,"sidebar click cannot place a ship");
+            bool placed=naval.PlacementClick(water);
+            float pixelError=Vector2.Distance(scene.view.WorldToScreenPoint(ship.Position),water);
+            File.WriteAllText(Path.Combine(output,"placement-accuracy.txt"),"World error (m): "+Vector3.Distance(ship.Position,destination)+"; screen error (pixels): "+pixelError);
+            // At the fleet's 30-km coordinates, camera matrix inversion uses float
+            // precision. Require subpixel agreement with the requested click.
+            Check(placed&&pixelError<.5f&&naval.PlacementShip<0,"second click places Hood at the clicked pixel and clears pending move (error "+pixelError+" px)");
+            var moved=Scenario.Parse(original);moved.ships[10].east=ship.east;moved.ships[10].north=ship.north;
+            Check(JsonUtility.ToJson(moved)==JsonUtility.ToJson(scene.scenario),"placement changes only position, retaining clock, speed, heading, movement and combat data");
+            yield return Capture("click-placement-after-move");
+            chart.Undo();Check(JsonUtility.ToJson(scene.scenario)==original,"Undo restores the exact pre-placement fleet state");
+            naval.SetClickPlacement(true);scene.Focus(10);scene.distance=1800;scene.pitch=70;scene.SetCamera();
+            scene.showOverlay=false;
+            Check(naval.PlacementClick(scene.view.WorldToScreenPoint(scene.scenario.ships[10].Position+Vector3.up*4)),"selection works with H-hidden UI");
+            naval.SetClickPlacement(false);Check(naval.PlacementShip<0&&!naval.PlacementClick(water),"turning placement off cancels pending move");scene.showOverlay=true;
+            naval.SetClickPlacement(true);scene.scenario.pantelleria.sunk[10]=true;
+            Check(naval.PlacementPick(scene.view.WorldToScreenPoint(scene.scenario.ships[10].Position+Vector3.up*4))!=10,"sunk ships cannot be picked for placement");
+            scene.scenario.pantelleria.sunk[10]=false;naval.SetClickPlacement(false);scene.Overview();
+        }
+        IEnumerator ReviewOverlayModes(MaritimeScene scene)
+        {
+            scene.Focus(10);scene.distance=2200;scene.pitch=65;scene.SetCamera();
+            string before=JsonUtility.ToJson(scene.scenario);Vector3 target=scene.target;float distance=scene.distance;
+            Check(scene.OverlayMode==0&&scene.showOverlay&&scene.WorldLabelsVisible,"default display includes panels and labels");
+            scene.CycleOverlayMode();
+            Check(scene.OverlayMode==1&&!scene.showOverlay&&scene.WorldLabelsVisible,"first H hides panels and retains ship labels");
+            yield return Capture("h-1-panels-hidden-labels-visible");
+            scene.CycleOverlayMode();
+            Check(scene.OverlayMode==2&&!scene.showOverlay&&!scene.WorldLabelsVisible,"second H hides all text overlays");
+            yield return Capture("h-2-clean-view");
+            scene.CycleOverlayMode();
+            Check(scene.OverlayMode==0&&scene.showOverlay&&scene.WorldLabelsVisible,"third H restores normal panels and labels");
+            yield return Capture("h-3-normal-view");
+            Check(before==JsonUtility.ToJson(scene.scenario)&&target==scene.target&&distance==scene.distance,"display cycle preserves the fleet, clock and camera");
+            for(int i=0;i<6;i++)scene.CycleOverlayMode();
+            Check(scene.OverlayMode==0&&scene.showOverlay,"repeated H cycles return to normal");
+        }
+        IEnumerator ReviewResume(MaritimeScene scene)
+        {
+            string original=JsonUtility.ToJson(scene.scenario);
+            var store=new PantelleriaSaveStore(Path.Combine(output,"ResumeTestSaves"));
+            string quick=Path.Combine(output,"resume-test-quick.json");
+            var saved=Scenario.Parse(original);saved.turn=7;saved.ships[10].east+=357;saved.pantelleria.divisionOrders[4]="Saved deployment";
+            store.Save(saved,"Runtime checkpoint");string path=store.PathFor("Runtime checkpoint"),bytes=File.ReadAllText(path);var time=File.GetLastWriteTimeUtc(path);
+            Check(scene.ResumeLatestPantelleria(store,quick)&&JsonUtility.ToJson(scene.scenario)==JsonUtility.ToJson(saved),"resume restores the full newest named game");
+            Check(scene.vessels.Length==42&&Vector2.Distance(new Vector2(scene.vessels[10].position.x,scene.vessels[10].position.z),new Vector2(saved.ships[10].east,saved.ships[10].north))<.01f,"resumed ship model follows saved deployment");
+            Check(bytes==File.ReadAllText(path)&&time==File.GetLastWriteTimeUtc(path),"startup resume is read-only");
+            yield return Capture("resumed-named-checkpoint");
+            saved.turn=8;File.WriteAllText(quick,JsonUtility.ToJson(saved));File.SetLastWriteTimeUtc(quick,DateTime.UtcNow.AddMinutes(1));
+            Check(scene.ResumeLatestPantelleria(store,quick)&&scene.scenario.turn==8,"startup can resume a newer original quick save");
+            string before=JsonUtility.ToJson(scene.scenario);
+            Check(!scene.ResumeLatestPantelleria(new PantelleriaSaveStore(Path.Combine(output,"NoSaves")),Path.Combine(output,"missing-quick.json"))&&before==JsonUtility.ToJson(scene.scenario),"no save leaves current setup intact");
+            File.WriteAllText(path,"{");File.SetLastWriteTimeUtc(path,DateTime.UtcNow.AddMinutes(2));
+            Check(!scene.ResumeLatestPantelleria(store,quick)&&before==JsonUtility.ToJson(scene.scenario)&&File.ReadAllText(path)=="{","invalid newest save leaves files and current table intact");
+            scene.scenario=Scenario.Parse(original);scene.Overview();
+        }
+        IEnumerator ReviewCompass(MaritimeScene scene)
+        {
+            scene.Focus(0);scene.distance=4000;scene.pitch=65;scene.SetCamera();
+            string state=JsonUtility.ToJson(scene.scenario);Vector3 target=scene.target;float distance=scene.distance,pitch=scene.pitch;int selected=scene.selected;
+            float[] expected={0,-90,180,90};
+            for(int i=0;i<4;i++)
+            {
+                scene.yaw=i*90;scene.SetCamera();
+                Check(Mathf.Abs(Mathf.DeltaAngle(scene.NorthScreenAngle,expected[i]))<.1f,"red compass needle follows cardinal view "+i);
+            }
+            scene.dawn.SetClickPlacement(true);
+            Check(scene.dawn.PlacementClick(scene.view.WorldToScreenPoint(scene.scenario.ships[0].Position+Vector3.up*4)),"ship can be armed before compass use");
+            Check(!scene.dawn.PlacementMapPoint(new Vector2(620,Screen.height-68)),"compass header is excluded from water placement");
+            scene.OrientNorth();Check(scene.dawn.PlacementShip==0,"compass does not place or cancel an armed ship");scene.dawn.SetClickPlacement(false);
+            scene.yaw=137;scene.SetCamera();yield return Capture("compass-rotated-view");
+            scene.OrientNorth();
+            Check(scene.yaw==0&&Mathf.Abs(scene.NorthScreenAngle)<.01f,"compass click orients true north up");
+            Check(scene.target==target&&scene.distance==distance&&scene.pitch==pitch&&scene.selected==selected,"north up retains location, zoom, tilt and selection");
+            var centre=scene.view.WorldToScreenPoint(target);var north=scene.view.WorldToScreenPoint(target+Vector3.forward*100);
+            Check(north.y>centre.y&&Mathf.Abs(north.x-centre.x)<.1f,"map north projects vertically towards the top of the screen");
+            Check(state==JsonUtility.ToJson(scene.scenario),"compass leaves all ship positions, headings, orders and clock unchanged");
+            scene.OrientNorth();Check(scene.yaw==0&&scene.target==target&&scene.distance==distance,"repeated north-up clicks are stable");
+            yield return Capture("compass-north-up-view");
+        }
+        IEnumerator ReviewFleetTurns(MaritimeScene scene)
+        {
+            string original=JsonUtility.ToJson(scene.scenario);var naval=scene.dawn;var chart=GetComponent<RuleChart>();var panel=GetComponent<UmpirePanel>();
+            Check(naval.SetFleetOrder(0,90,15,false)&&scene.scenario.ships[0].heading!=90,"fleet order entry stages without applying heading");
+            for(int i=0;i<42;i++)Check(naval.SetFleetOrder(i,90,15,false),"stage fleet order "+i);
+            var before=scene.scenario;string beforeJson=JsonUtility.ToJson(before);Vector3 camera=scene.target;float zoom=scene.distance;
+            Check(naval.AdvanceFleet(180),"one-button tactical fleet turn");
+            Check(scene.scenario.turn==before.turn+1&&scene.scenario.Date==before.Date.AddMinutes(3),"tactical button advances clock exactly once");
+            for(int i=0;i<42;i++)Check(Mathf.Abs(scene.scenario.ships[i].east-before.ships[i].east-1389)<.02f&&Mathf.Abs(scene.scenario.ships[i].north-before.ships[i].north)<.02f,"all nationalities moved "+i);
+            Check(scene.target==camera&&scene.distance==zoom,"fleet move retains camera framing");
+            chart.Undo();Check(JsonUtility.ToJson(scene.scenario)==beforeJson,"single Undo restores whole fleet and clock, retaining staged orders");
+            before=scene.scenario;Check(naval.AdvanceFleet(1800)&&scene.scenario.Date==before.Date.AddMinutes(30),"one-button intermediate fleet turn");
+            Check(Mathf.Abs(scene.scenario.ships[0].east-before.ships[0].east-13890)<.02f,"intermediate movement covers 7.5 nm at 15 knots");
+            chart.Undo();Check(JsonUtility.ToJson(scene.scenario)==beforeJson,"intermediate turn Undo restores the entire state");
+            // A host manages all fleets even when no individual ships are assigned.
+            Check(scene.network.Host(0,-1,"FLEETTEST",true),"host loopback test starts");
+            Check(naval.PlotDivision(0,0,12)&&naval.SetFleetOrder(41,180,8,false)&&naval.AdvanceFleet(180),"host can stage and move unassigned opposing ships");
+            int port=scene.network.Port;var host=scene.network;var guestObject=new GameObject("Fleet-turn permission test");var guest=guestObject.AddComponent<MultiplayerSession>();guest.scene=scene;
+            guest.Join("127.0.0.1",port,"FLEETTEST");scene.network=guest;string guarded=JsonUtility.ToJson(scene.scenario);
+            Check(!naval.AdvanceFleet(180)&&guarded==JsonUtility.ToJson(scene.scenario),"guest cannot advance the fleet");
+            guest.Stop();scene.network=host;Destroy(guestObject);host.Stop();
+            scene.scenario=Scenario.Parse(original);scene.Overview();panel.ShowPantelleriaTab(0);yield return Capture("fleet-turn-controls");
+            naval.AdvanceFleet(1800);yield return Capture("fleet-after-30-minute-move");chart.Undo();
+            scene.scenario=Scenario.Parse(original);scene.Overview();
+        }
+        IEnumerator ReviewObservability(MaritimeScene scene)
+        {
+            string original=JsonUtility.ToJson(scene.scenario);var observation=scene.observability;
+            observation.OpenMenu(0,new Vector2(800,600));Check(observation.MenuOpen&&observation.PointerOverUI(new Vector2(850,550)),"right-click observer context opens and blocks camera input");
+            Check(!scene.dawn.PlacementMapPoint(new Vector2(850,550)),"context menu cannot accidentally place a ship");yield return Capture("observability-context-menu");
+            observation.Show(0);observation.FitRings();yield return null;Check(observation.DrawnRingCount==5,"all five observability guides draw for initial scenario");
+            Check(JsonUtility.ToJson(scene.scenario)==original,"observability and fit do not adjudicate or mutate game data");yield return Capture("observability-rings-60-percent");
+            scene.CycleOverlayMode();yield return null;Check(observation.DrawnRingCount==5,"H panel-hidden mode retains observability guides");yield return Capture("observability-panels-hidden");
+            scene.CycleOverlayMode();yield return null;Check(observation.DrawnRingCount==0,"clean H view hides observability graphics and text");yield return Capture("observability-clean-view");
+            scene.CycleOverlayMode();yield return null;Check(observation.DrawnRingCount==5,"normal H view restores rings");
+            observation.Hide();Check(observation.DrawnRingCount==0,"hide observability removes rings");
+            Check(JsonUtility.ToJson(scene.scenario)==original,"ring display leaves fleet, clock, detection records and ammunition unchanged");scene.Overview();
+        }
         IEnumerator Start()
         {
             var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-verify-pantelleria");output=args[index+1];Directory.CreateDirectory(output);yield return new WaitForSeconds(1);
             var scene=GetComponent<MaritimeScene>();scene.StartPantelleria();var naval=scene.dawn;var chart=GetComponent<RuleChart>();var fx=GetComponent<BatteryEffects>();fx.silentVerification=true;fx.ripple=.002f;
+            yield return ReviewObservability(scene);
+            yield return ReviewFleetTurns(scene);
+            yield return ReviewResume(scene);
+            var savePanel=GetComponent<UmpirePanel>();savePanel.ShowPantelleriaTab(4);yield return Capture("named-saves-panel");savePanel.ShowPantelleriaTab(0);
+            yield return ReviewCompass(scene);
+            yield return ReviewOverlayModes(scene);
+            yield return ReviewClickPlacement(scene);
             yield return ReviewAutoDamage(scene);yield return ReviewCombatRecords(scene);
             Check(scene.vessels.Length==42&&scene.network.PlayerCapacity==32,"42 models and 32-player lobby capacity");
             Check(scene.vessels.All(v=>v.GetComponent<NavalColours>()!=null)&&scene.vessels.Sum(v=>v.GetComponent<NavalColours>().GetComponentsInChildren<Renderer>(true).Count(r=>r.sharedMaterial.shader.name=="Ironclads/Naval Cloth"&&!v.GetComponent<NavalColours>().IsRigging(r.transform)))==84,"84 national ensigns and commissioning pennants");
@@ -190,7 +333,7 @@ namespace Ironclads
             scene.StartJames();yield return null;yield return Resources.UnloadUnusedAssets();GC.Collect();Check(scene.vessels.Length==6,"Stonewall switches back");
             scene.StartScenario(false);yield return null;yield return Resources.UnloadUnusedAssets();GC.Collect();Check(scene.vessels.Length==2,"Ferrol switches back");
             scene.StartPantelleria();yield return null;Check(scene.vessels.Length==42,"Pantelleria restores after module switching");
-            File.WriteAllText(Path.Combine(output,"runtime-verification.txt"),errors.Count==0?"PASS: all 42 ships and 14 divisions move; plot/apply orders; atomic group rejection; clock, bridge pivots, results and save/load; all fleet funnels; national salvos; sunk-state controls; existing scenario switching. No logged runtime errors.":"FAIL:\n"+string.Join("\n",errors));Application.Quit(errors.Count==0?0:1);
+            File.WriteAllText(Path.Combine(output,"runtime-verification.txt"),errors.Count==0?"PASS: click selection for all 42 ships; two-click placement, UI guard, hidden UI, sunk selection and exact Undo; placement preserves heading, speed, clock and movement allowance; all 42 ships and 14 divisions move; plot/apply orders; atomic group rejection; clock, bridge pivots, results and save/load; all fleet funnels; national salvos; sunk-state controls; existing scenario switching. No logged runtime errors.":"FAIL:\n"+string.Join("\n",errors));Application.Quit(errors.Count==0?0:1);
         }
     }
 }

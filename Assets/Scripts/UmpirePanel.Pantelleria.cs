@@ -17,21 +17,33 @@ namespace Ironclads
         {
             var s=scene.scenario;if(shownScenario!=s.scenarioId){shownScenario=s.scenarioId;SyncScenarioFields();PantSelect(scene.selected);}
             if(pantShown!=scene.selected)PantSelect(scene.selected);
-            if(!scene.showOverlay){GUI.Label(new Rect(20,20,350,30),"H / Show Pantelleria controls",body);return;}
+            if(!scene.showOverlay){HiddenViewLabels();return;}
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);GUILayout.BeginArea(new Rect(20,15,290,Screen.height-30));
             GUILayout.Label("PANTELLERIA",title);GUILayout.Label("14 FEB 1901 / FICTIONAL / DAWN OF THE BATTLESHIP",sub);
             GUILayout.BeginHorizontal();if(Button("All 42 ships"))scene.Overview();if(Button("Selected division"))PantDivisionView(pantDivision);GUILayout.EndHorizontal();
             if(Button("Inspect selected ship"))scene.Focus(scene.selected);
+            if(Button(scene.dawn.ClickPlacement?"Click to reposition: ON / turn off":"Click to reposition ships"))scene.dawn.SetClickPlacement(!scene.dawn.ClickPlacement);
+            if(scene.dawn.ClickPlacement){Text(scene.dawn.PlacementShip>=0?"Click water to place "+s.ships[scene.dawn.PlacementShip].name+". Right-click cancels.":"Click a ship, then click its destination.");GUI.enabled=ManageTable;if(Button("Undo last table action"))chart.Undo();GUI.enabled=true;}
             pantTab=GUILayout.SelectionGrid(pantTab,new[]{"Fleet / orders","Ship movement","Gunnery","Weather","Results / save","Multiplayer","Module / briefing","Ship records","Rules check","Auto damage"},2,button);
+            if(pantTab==0)PantFleetTurnControls();
             BeginPanelScroll();
+            if(pantTab==4)SaveLoad();
             if(pantTab<3||pantTab==4||pantTab>=7)PantShipPicker();
             switch(pantTab){case 0:PantDivisionOrders();break;case 1:DawnMovement();break;case 2:if(Button("Rules check / manual combat ledger"))pantTab=8;PantTargetPicker();DawnGunnery(true);break;case 3:PantWeather();break;case 4:PantResults();break;case 5:MultiplayerLobby();break;case 6:PantBriefing();break;case 7:PantCombatRecords();break;case 8:PantTargetPicker();PantRulesCheck();break;case 9:PantDamage();break;}
             if(!scene.scenario.Pantelleria){ReleaseControls();EndPanelScroll();GUILayout.EndArea();return;}
-            ReleaseControls();GUILayout.Space(12);EndPanelScroll();GUILayout.Label("WASD / MMB pan · RMB orbit · wheel zoom\nShift-click: placement · H: hide controls\nDetail pass 4 / v"+Application.version,small);GUILayout.EndArea();
+            ReleaseControls();GUILayout.Space(12);EndPanelScroll();GUILayout.Label("WASD / MMB pan · RMB orbit · wheel zoom\nShift-click: placement · H: cycle overlays\nDetail pass 4 / v"+Application.version,small);GUILayout.EndArea();
+            namingSave=GUI.GetNameOfFocusedControl()=="PantelleriaSaveName";
+            fleetOrderEditing=(GUI.GetNameOfFocusedControl()??"").StartsWith("FleetOrder",StringComparison.Ordinal);
             float x=352,w=Screen.width-x-22;GUI.DrawTexture(new Rect(x,18,w,82),panelTex);var spec=PantelleriaScenario.Ships[scene.selected];
             GUI.Label(new Rect(x+14,24,w-28,20),"PANTELLERIA / 21 ANGLO-ITALIAN vs 21 FRANCO-RUSSIAN / 42 SHIPS",sub);
-            GUI.Label(new Rect(x+14,45,w-28,28),spec.name+" / "+spec.model.name,big);
-            GUI.Label(new Rect(x+14,76,w-28,20),PantelleriaScenario.Divisions[spec.division]+" / TURN "+s.turn+" / "+s.Date.AddHours(1).ToString("dd MMM yyyy HH:mm",CultureInfo.InvariantCulture)+" scenario (UTC+1 assumption)",small);
+            string caption=spec.name+" / "+spec.model.name;
+            float compassX=Mathf.Min(x+14+big.CalcSize(new GUIContent(caption)).x+12,x+w-64);
+            GUI.Label(new Rect(x+14,45,scene.globeMode?w-28:Mathf.Max(40,compassX-x-22),28),caption,big);
+            if(!scene.globeMode){PantCompass(new Rect(compassX,42,52,52));if(compassX+140<x+w)GUI.Label(new Rect(compassX+60,59,80,20),"North up",small);}
+            string clockLine=PantelleriaScenario.Divisions[spec.division]+" / TURN "+s.turn+" / "+s.Date.AddHours(1).ToString("dd MMM yyyy HH:mm",CultureInfo.InvariantCulture)+" scenario (UTC+1 assumption)";
+            float clockX=x+14,clockWidth=w-28;
+            if(!scene.globeMode){if(compassX+68+small.CalcSize(new GUIContent(clockLine)).x<x+w-14){clockX=compassX+68;clockWidth=x+w-clockX-14;}else clockWidth=Mathf.Max(40,compassX-clockX-8);}
+            GUI.Label(new Rect(clockX,76,clockWidth,20),clockLine,small);
             GUI.DrawTexture(new Rect(342,Screen.height-45,Screen.width-354,33),panelTex);GUI.Label(new Rect(354,Screen.height-40,Screen.width-380,26),scene.status,small);
             if(!scene.globeMode)PantShipLabels();
         }
@@ -50,12 +62,15 @@ namespace Ironclads
         }
         void PantDivisionOrders()
         {
-            var s=scene.scenario;Heading("DIVISION COMMAND");Text("Group actions require command of every afloat ship in the selected division. Orders do not move ships or advance the clock.");
+            var s=scene.scenario;Heading("DIVISION ORDER PRESET");Text("Set next-turn orders for this division. The fleet buttons above apply all orders and advance time in one action.");
             pantCourse=Slider("Plotted course",pantCourse,0,359,"° true");pantSpeed=Slider("Plotted speed",pantSpeed,0,35," kn");
-            if(Button("Plot course / speed for division"))scene.dawn.PlotDivision(pantDivision,pantCourse,pantSpeed);
+            if(Button("Set these orders for the division")&&scene.dawn.PlotDivision(pantDivision,pantCourse,pantSpeed))ClearDivisionDrafts();
+            PantFleetOrderEditor();
+            GUI.enabled=ManageTable;Heading("UMPIRE RECORD OF DIVISION ORDERS");s.pantelleria.divisionOrders[pantDivision]=GUILayout.TextArea(s.pantelleria.divisionOrders[pantDivision],1000,notesField,GUILayout.Height(95));GUI.enabled=true;
+            fleetAdvanced=GUILayout.Toggle(fleetAdvanced,"Show advanced manual movement controls",toggle);
+            if(!fleetAdvanced){SaveLoad();return;}
             if(Button("Apply plotted course / speed · override"))scene.dawn.ApplyDivision(pantDivision);
             GUILayout.BeginHorizontal();if(Button("Move division 30 s"))scene.dawn.MoveDivision(pantDivision,30);if(Button("Move division 60 s"))scene.dawn.MoveDivision(pantDivision,60);GUILayout.EndHorizontal();
-            GUI.enabled=ManageTable;Heading("UMPIRE RECORD OF DIVISION ORDERS");s.pantelleria.divisionOrders[pantDivision]=GUILayout.TextArea(s.pantelleria.divisionOrders[pantDivision],1000,notesField,GUILayout.Height(95));GUI.enabled=true;
             foreach(int i in PantelleriaScenario.Members(pantDivision)){var ship=s.ships[i];Text(ship.name+$": {ship.heading:0}° / {ship.speed:0.0} kn; plotted {ship.dobOrderedHeading:0}° / {ship.orderedSpeed:0.0} kn; moved {ship.dobMovedSeconds:0}s");}
             Heading("TURN CLOCK");GUI.enabled=ManageTable;if(Button("End turn / retain positions"))scene.dawn.EndTurn();GUILayout.BeginHorizontal();if(Button("3-minute turns"))SetDawnInterval(180);if(Button("30-minute turns"))SetDawnInterval(1800);GUILayout.EndHorizontal();if(Button("Undo last table action"))chart.Undo();GUI.enabled=true;SaveLoad();
             Text("Initial division columns are an implementation preset: 500 yd between ships, 800 yd between division lanes. Players may redeploy under the printed signaling constraint. Terrible begins at the scenario's 15 kn; its annex reference is 14 kn.");
@@ -98,8 +113,8 @@ namespace Ironclads
         {
             for(int i=0;i<42;i++) {
                 if(scene.scenario.pantelleria.sunk[i])continue;var spec=PantelleriaScenario.Ships[i];bool divisionLeader=PantelleriaScenario.Members(spec.division)[0]==i;
-                var p=scene.view.WorldToScreenPoint(scene.scenario.ships[i].Position+Vector3.up*22);if(p.z<=0||p.x<350||p.x>Screen.width-125||p.y<75||p.y>Screen.height-115)continue;
-                var rect=new Rect(p.x-4,Screen.height-p.y-4,8,8);GUI.color=spec.Side==0?new Color(.60f,.80f,1):new Color(1,.69f,.46f);GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;if(GUI.Button(rect,"",GUIStyle.none))PantSelect(i);
+                var p=scene.view.WorldToScreenPoint(scene.scenario.ships[i].Position+Vector3.up*22);if(p.z<=0||p.x<(scene.showOverlay?350:10)||p.x>Screen.width-125||p.y<(scene.showOverlay?75:10)||p.y>Screen.height-(scene.showOverlay?115:10))continue;
+                var rect=new Rect(p.x-4,Screen.height-p.y-4,8,8);GUI.color=spec.Side==0?new Color(.60f,.80f,1):new Color(1,.69f,.46f);GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;if(!scene.dawn.ClickPlacement&&!(scene.observability!=null&&scene.observability.PointerOverUI(Input.mousePosition))&&GUI.Button(rect,"",GUIStyle.none))PantSelect(i);
                 if(scene.distance<10000||i==scene.selected||(scene.distance<20000&&divisionLeader)||PantelleriaScenario.Leaders.Contains(i))GUI.Label(new Rect(p.x+8,Screen.height-p.y+(i%2)*10,190,24),scene.distance>=20000?PantelleriaScenario.Nations[spec.nation]:scene.distance>10000&&divisionLeader?PantelleriaScenario.Divisions[spec.division]:spec.name,small);
             }
         }

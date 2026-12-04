@@ -14,9 +14,26 @@ namespace Ironclads
         public Material oceanMaterial, skyMaterial;
         public Light sun;
         public bool globeMode, animateTime, showOverlay = true, soundEnabled = true;
+        bool hideWorldText;
+        public int OverlayMode=>showOverlay?0:hideWorldText?2:1;
+        public bool WorldLabelsVisible=>showOverlay||!hideWorldText;
+        public float NorthScreenAngle=>Mathf.Atan2(Vector3.Dot(Vector3.forward,view.transform.right),Vector3.Dot(Vector3.forward,view.transform.up))*Mathf.Rad2Deg;
+        public void OrientNorth()
+        {
+            globeMode=false;yaw=0;SetCamera();
+            status="North-up view. Location, zoom and tilt retained.";
+        }
+        public void CycleOverlayMode()
+        {
+            if(showOverlay){showOverlay=false;hideWorldText=false;}
+            else if(!hideWorldText)hideWorldText=true;
+            else {showOverlay=true;hideWorldText=false;}
+        }
         public float seaVolume=1;
         public int selected;
         public MultiplayerSession network;
+        public PantelleriaObservability observability;
+        Vector2 rightPress;bool rightPressed,rightDragged;
         public Vector3 target = new Vector3(0,6,50);
         public float yaw = -40, pitch = 22, distance = 350;
         public float globeYaw = -8, globePitch = 43, globeDistance = 325;
@@ -129,6 +146,7 @@ namespace Ironclads
             if(Application.isPlaying) {ambience.clip=SeaAudio();ambience.Play();}
             if(Application.isPlaying)gameObject.AddComponent<ReleaseChecker>();
             gameObject.AddComponent<UmpirePanel>().scene=this;
+            observability=gameObject.AddComponent<PantelleriaObservability>();observability.scene=this;
             gameObject.AddComponent<RuleChart>().scene=this;
             gameObject.AddComponent<GunneryTools>().scene=this;
             gameObject.AddComponent<BroadsideOverlay>().scene=this;
@@ -229,17 +247,30 @@ namespace Ironclads
             if(BreakoutDesk.IsOpen(this))return;
             if(scenario.Miniatures||scenario.DoB||scenario.James||scenario.CloseAction)animateTime=false;
             if(network!=null&&network.Active){animateTime=false;if(!scenario.Miniatures&&!scenario.DoB)scenario.hexMode=true;}
+            var panel=GetComponent<UmpirePanel>();bool namingSave=panel!=null&&panel.EditingTableText;
+            if(namingSave&&(Input.GetMouseButtonDown(0)||Input.GetMouseButtonDown(1))&&Input.mousePosition.x>330){panel.ReleaseSaveNameFocus();namingSave=false;}
+            if(!namingSave){
             if(Input.GetKeyDown(KeyCode.Tab)) ToggleGlobe();
-            if(Input.GetKeyDown(KeyCode.H))showOverlay=!showOverlay;
+            if(Input.GetKeyDown(KeyCode.H))CycleOverlayMode();
             if(Input.GetKeyDown(KeyCode.F))Focus(selected);
             if(Input.GetKeyDown(KeyCode.Alpha1))Focus(0);
             if(Input.GetKeyDown(KeyCode.Alpha2))Focus(1);
             if(Input.GetKeyDown(KeyCode.Space)&&!scenario.hexMode)animateTime=!animateTime;
-            if(Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+            if(Input.GetKeyDown(KeyCode.Escape)){if(observability!=null&&observability.MenuOpen)observability.CloseMenu();else Application.Quit();}
+            }
             if(Input.GetKeyDown(KeyCode.F12)) Screenshot();
-            bool outsidePanel=!showOverlay || Input.mousePosition.x>330;
+            bool outsidePanel=(!showOverlay || Input.mousePosition.x>330)&&!(observability!=null&&observability.PointerOverUI(Input.mousePosition));
+            if(Input.GetMouseButtonDown(1)){rightPress=Input.mousePosition;rightPressed=outsidePanel;rightDragged=false;}
+            if(rightPressed&&Input.GetMouseButton(1)&&Vector2.Distance(rightPress,Input.mousePosition)>=6)rightDragged=true;
+            if(Input.GetMouseButtonDown(0)&&outsidePanel)observability?.CloseMenu();
+            if(Input.GetMouseButtonUp(1))
+            {
+                if(rightPressed&&!rightDragged&&outsidePanel&&scenario.Pantelleria&&showOverlay&&!globeMode&&dawn!=null&&!dawn.ClickPlacement)
+                {int ship=dawn.PlacementPick(Input.mousePosition);observability.OpenMenu(ship>=0?ship:selected,Input.mousePosition);}
+                rightPressed=false;
+            }
             if(outsidePanel) {
-                if(Input.GetMouseButton(1)) {
+                if(Input.GetMouseButton(1)&&(!scenario.Pantelleria||rightDragged)) {
                     float dx=Input.GetAxisRaw("Mouse X")*3,dy=Input.GetAxisRaw("Mouse Y")*3;
                     if(globeMode){globeYaw-=dx;globePitch=Mathf.Clamp(globePitch-dy,-85,85);}
                     else {yaw+=dx;pitch=Mathf.Clamp(pitch-dy,3,88);}
@@ -250,7 +281,7 @@ namespace Ironclads
                 if(!globeMode) {
                     Vector3 right=Quaternion.Euler(0,yaw,0)*Vector3.right,forward=Quaternion.Euler(0,yaw,0)*Vector3.forward;
                     if(Input.GetMouseButton(2))target-=right*Input.GetAxisRaw("Mouse X")*distance*.025f+forward*Input.GetAxisRaw("Mouse Y")*distance*.025f;
-                    float x=0,z=0;if(Input.GetKey(KeyCode.A))x--;if(Input.GetKey(KeyCode.D))x++;if(Input.GetKey(KeyCode.W))z++;if(Input.GetKey(KeyCode.S))z--;
+                    float x=0,z=0;if(!namingSave){if(Input.GetKey(KeyCode.A))x--;if(Input.GetKey(KeyCode.D))x++;if(Input.GetKey(KeyCode.W))z++;if(Input.GetKey(KeyCode.S))z--;}
                     target+=(right*x+forward*z)*Time.deltaTime*distance*.45f;
                     target.x=Mathf.Clamp(target.x,-scenario.Limit,scenario.Limit);target.z=Mathf.Clamp(target.z,-scenario.Limit,scenario.Limit);
                 } else if(Input.GetMouseButtonDown(0)) PickGlobe();
@@ -315,6 +346,17 @@ namespace Ironclads
             string path=System.IO.Path.Combine(Application.persistentDataPath,"Ironclads-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".png");
             ScreenCapture.CaptureScreenshot(path);status="Screenshot: "+path;
         }
+        public bool ResumeLatestPantelleria(PantelleriaSaveStore store=null,string quickSavePath=null)
+        {
+            try
+            {
+                var loaded=(store??new PantelleriaSaveStore()).LoadLatest(out string path,quickSavePath);
+                if(loaded==null){status="No saved Pantelleria game found; initial setup opened.";return false;}
+                dawn?.SetClickPlacement(false);scenario=loaded;GetComponent<UmpirePanel>()?.ResumeSaveFields(path);Overview();
+                status="Resumed saved game: "+System.IO.Path.GetFileNameWithoutExtension(path);return true;
+            }
+            catch(Exception e){status="Could not resume the last save: "+e.Message+" Saves were left unchanged.";Debug.LogWarning(status);return false;}
+        }
         IEnumerator Start()
         {
             string[] args=Environment.GetCommandLineArgs();
@@ -322,6 +364,7 @@ namespace Ironclads
             if(Array.IndexOf(args,"-close-action")>=0)StartCloseAction();
             else if(Array.IndexOf(args,"-james-1865")>=0)StartJames();
             else if(Array.IndexOf(args,"-ulsan")>=0)StartUlsan();
+            else if(Array.IndexOf(args,"-resume-pantelleria")>=0){StartPantelleria();ResumeLatestPantelleria();}
             else if(Array.IndexOf(args,"-pantelleria")>=0)StartPantelleria();
             else if(Array.IndexOf(args,"-hampton-roads")>=0)StartScenario(true);
             if(!scenario.CloseAction&&!scenario.DoB&&!scenario.James&&Array.IndexOf(args,"-iron-fire")>=0){scenario.rulesetId="iron-fire";scenario.hexMode=false;animateTime=false;GetComponent<UmpirePanel>().ShowTab(9);}

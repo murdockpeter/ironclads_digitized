@@ -66,13 +66,14 @@ namespace Ironclads
         {
             if(BreakoutDesk.IsOpen(scene))return;
             if(scene==null||scene.seaRoot==null)return;
+            UpdateClickPlacement();
             if(!scene.scenario.DoB){if(ruler!=null){ruler.gameObject.SetActive(false);arc.gameObject.SetActive(false);}if(exhaust.Count>0)ResetEffects();return;}
             target=Mathf.Clamp(target,0,scene.scenario.ships.Length-1);
             if(ruler==null){var material=new Material(Shader.Find("Ironclads/Chart"));material.SetColor("_Color",new Color(.45f,1,.85f,.85f));ruler=WorldBuilder.Line(scene.seaRoot,"DoB range and bearing",new Vector3[2],material,1.1f);arc=WorldBuilder.Line(scene.seaRoot,"DoB custom angle ruler",new Vector3[2],material,.8f);}
             bool show=!scene.globeMode&&scene.showOverlay;ruler.gameObject.SetActive(show&&measure);arc.gameObject.SetActive(show&&arcVisible);Shader.SetGlobalFloat("_ChartWaveHeight",scene.scenario.waveHeight);
             Vector3 origin=scene.scenario.ships[scene.selected].Position+Vector3.up*.5f;ruler.SetPositions(new[]{origin,scene.scenario.ships[target].Position+Vector3.up*.5f});
             if(arcVisible){var points=new Vector3[99];points[0]=points[98]=origin;for(int i=0;i<=96;i++)points[i+1]=origin+Quaternion.Euler(0,scene.scenario.ships[scene.selected].heading+arcCenter-arcWidth/2+arcWidth*i/96,0)*Vector3.forward*(arcKyd*914.4f);arc.positionCount=points.Length;arc.SetPositions(points);}
-            if(show&&Input.GetKey(KeyCode.LeftShift)&&Input.GetMouseButtonDown(0)&&Input.mousePosition.x>330){var plane=new Plane(Vector3.up,Vector3.zero);var ray=scene.view.ScreenPointToRay(Input.mousePosition);if(plane.Raycast(ray,out float d))Place(scene.selected,ray.GetPoint(d));}
+            if(!ClickPlacement&&show&&Input.GetKey(KeyCode.LeftShift)&&Input.GetMouseButtonDown(0)&&Input.mousePosition.x>330){var plane=new Plane(Vector3.up,Vector3.zero);var ray=scene.view.ScreenPointToRay(Input.mousePosition);if(plane.Raycast(ray,out float d))Place(scene.selected,ray.GetPoint(d));}
             if(!Application.isPlaying)return;BuildEffects();
             if(scene.globeMode){foreach(var ps in exhaust)ps.Clear();return;}
             float dt=Mathf.Min(.1f,Time.deltaTime);Vector3 wind=BatteryEffects.Wind(scene.scenario.windFrom,scene.scenario.windKnots);

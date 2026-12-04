@@ -8,7 +8,7 @@ namespace Ironclads
         public void ShowJamesTab(int value){jamesTab=value;scroll=Vector2.zero;}
         void JamesGUI()
         {
-            if(!scene.showOverlay){GUI.Label(new Rect(20,20,320,30),"H - Show umpire controls",body);return;}
+            if(!scene.showOverlay){HiddenViewLabels();return;}
             var s=scene.scenario;var ship=s.ships[scene.selected];var guns=scene.GetComponent<GunneryTools>();var effects=scene.GetComponent<BatteryEffects>();
             GUI.DrawTexture(new Rect(0,0,330,Screen.height),panelTex);GUILayout.BeginArea(new Rect(20,15,290,Screen.height-30));
             GUILayout.Label("IRONCLADS",title);GUILayout.Label("STONEWALL AT THE GATES / 28 MAR 1865",sub);

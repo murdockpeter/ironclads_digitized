@@ -15,6 +15,13 @@ namespace Ironclads.Editor
     public static class ProjectBuilder
     {
         const string ScenePath="Assets/Scenes/Ferrol.unity";
+        public static void DeliverPantelleriaObservability(){PantelleriaSightingReview.Run();PlayerSettings.bundleVersion="1.12.9-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Observability");}
+        public static void DeliverPantelleriaFleetTurns(){PantelleriaFleetTurnReview.Run();PlayerSettings.bundleVersion="1.12.8-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-FleetTurns");}
+        public static void DeliverPantelleriaCompass(){PlayerSettings.bundleVersion="1.12.7-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Compass");}
+        public static void DeliverPantelleriaResume(){PantelleriaSaveReview.Run();PlayerSettings.bundleVersion="1.12.6-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Resume");}
+        public static void DeliverPantelleriaDisplayModes(){PlayerSettings.bundleVersion="1.12.5-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-DisplayModes");}
+        public static void DeliverPantelleriaNamedSaves(){PantelleriaSaveReview.Run();PlayerSettings.bundleVersion="1.12.4-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-NamedSaves");}
+        public static void DeliverPantelleriaPlacement(){PlayerSettings.bundleVersion="1.12.3-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Placement");}
         public static void DeliverCampaignSideFilter(){BreakoutCampaignReview.Run();CampaignGeographyReview.Run();PlayerSettings.bundleVersion="1.12.2-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-CampaignSideFilter");}
         public static void DeliverPantelleriaPanelScroll(){PlayerSettings.bundleVersion="1.12.1-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-PanelScroll");}
         public static void DeliverPantelleriaAutoDamage(){PantelleriaDamageReview.Run();PantelleriaCombatReview.Run();PantelleriaReview.Run();CanopusAssetBuilder.Review();BouvetAssetBuilder.Review();ReUmbertoAssetBuilder.Review();PlayerSettings.bundleVersion="1.12.0-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-AutoDamage");}
