@@ -1,4 +1,6 @@
 # Ironclads — Ferrol & Hampton Roads
+**St. Louis bespoke model (1.12.10-dev).** An independent French hull with tumblehome, twin 305 mm gunhouses, two funnels and military masts, a fitted central battery and boat deck. Launch `./Start-Ironclads.ps1 -Pantelleria`; select France / French 1st / St. Louis. The Fleet panel retains the previous-model comparison. [Model, evidence and limits](Documentation/StLouis-Replacement-Prototype.md).
+
 **Pantelleria observability (1.12.9-dev).** Short right-click a ship and choose **Show sighting / identification rings**. The daylight guide distinguishes heavy smoke, ship sighting, optional nationality/class possibilities and the 100% detection band. Right-drag still orbits. Identification remains a judge/D10 decision; the private map is not fog of war. [Rules, initial contact times and controls](Documentation/Pantelleria-Observability.md).
 
 **Pantelleria one-button fleet turns (1.12.8-dev).** Set courses/speeds in **Fleet / orders**, then choose **Move ALL ships — 3 minutes** or **30 minutes**. One click applies the plotted orders, moves both sides and advances the clock. One Undo restores the whole turn. [Fleet turn guide](Documentation/Pantelleria-Fleet-Turns.md).

@@ -20,6 +20,7 @@ namespace Ironclads
         public static void SelectCanopus(bool value,bool persist=true){enabled=value;if(persist){PlayerPrefs.SetInt("Pantelleria.CanopusReplacement",value?1:0);PlayerPrefs.Save();}}
         public static GameObject TryCreate(int index)
         {
+            if(index==21)return TryCreateStLouis();
             if(index==13)return TryCreateReUmberto();
             if(index==24)return TryCreateBouvet();
             if(index!=0||!CanopusEnabled||!CanopusAvailable)return null;

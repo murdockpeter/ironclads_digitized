@@ -88,6 +88,19 @@ namespace Ironclads
             var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(13,2);Check(battery.Length>0&&fx.FireLocal(13,2),"replacement battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"all Re Umberto battery muzzles fire");fx.Clear();
             NavalColours.SelectRiggingMode(rigging,false);scene.showOverlay=overlay;if(!pref)scene.SelectReUmbertoModel(false,false);scene.UpdateWorld();
         }
+        IEnumerator ReviewStLouis(MaritimeScene scene) {
+            bool pref=PantelleriaModels.StLouisEnabled;string state=JsonUtility.ToJson(scene.scenario);var sister=scene.vessels[22];var bouvet=scene.vessels[24];
+            scene.SelectStLouisModel(true,false);Check(scene.vessels[21].GetComponent<StLouisReplacement>()!=null,"St. Louis replacement loads");
+            int rigging=NavalColours.RiggingMode;bool overlay=scene.showOverlay;NavalColours.SelectRiggingMode(0,false);scene.showOverlay=false;
+            scene.Focus(21);scene.target=scene.scenario.ships[21].Position+Vector3.up*12;scene.distance=160;
+            foreach(string angle in new[]{"broadside","quarter","bow","stern","plan"}) {
+                scene.yaw=scene.scenario.ships[21].heading+(angle=="broadside"?-90:angle=="quarter"?-130:angle=="bow"?180:0);scene.pitch=angle=="plan"?78:angle=="quarter"?24:8;scene.SetCamera();scene.UpdateWorld();yield return new WaitForSeconds(.2f);yield return Capture("st-louis-"+angle);
+            }
+            scene.yaw=scene.scenario.ships[21].heading-120;scene.pitch=22;scene.SetCamera();yield return Capture("st-louis-replacement-comparison");scene.SelectStLouisModel(false,false);yield return Capture("st-louis-generated-comparison");Check(scene.vessels[21].GetComponent<StLouisReplacement>()==null,"St. Louis fallback restores");
+            scene.SelectStLouisModel(true,false);Check(scene.vessels[22]==sister&&scene.vessels[24]==bouvet&&JsonUtility.ToJson(scene.scenario)==state,"St. Louis swap preserves sister, Bouvet, clock and orders");
+            var fx=scene.GetComponent<BatteryEffects>();int before=fx.ShotsFired;var battery=fx.Battery(21,2);Check(battery.Length>0&&fx.FireLocal(21,2),"replacement battery binds and fires");float deadline=Time.realtimeSinceStartup+10;while(fx.ShotsFired<before+battery.Length&&Time.realtimeSinceStartup<deadline)yield return null;Check(fx.ShotsFired==before+battery.Length,"all St. Louis battery muzzles fire");fx.Clear();
+            NavalColours.SelectRiggingMode(rigging,false);scene.showOverlay=overlay;if(!pref)scene.SelectStLouisModel(false,false);scene.UpdateWorld();
+        }
         IEnumerator ReviewCombatRecords(MaritimeScene scene) {
             var initial=JsonUtility.ToJson(scene.scenario);var panel=GetComponent<UmpirePanel>();var s=scene.scenario;
             Check(s.pantelleria.combat.ships.Length==42,"combat records for every vessel");
@@ -276,6 +289,7 @@ namespace Ironclads
             if(PantelleriaModels.CanopusAvailable)yield return ReviewCanopus(scene);
             if(PantelleriaModels.BouvetAvailable)yield return ReviewBouvet(scene);
             if(PantelleriaModels.ReUmbertoAvailable)yield return ReviewReUmberto(scene);
+            if(PantelleriaModels.StLouisAvailable)yield return ReviewStLouis(scene);
             yield return ReviewWeather(scene);
             yield return ReviewSeas(scene);
             Check(scene.vessels.All(v=>v.GetComponent<PantelleriaReplacement>()!=null?v.transform.Find("Fixed fittings")!=null&&v.transform.Find("Fixed fittings").GetComponentsInChildren<MeshFilter>().Length>0:v.transform.Find(Shipwright.PantelleriaCloseDetailsName)!=null),"close-up fittings geometry on all 42 ships including the replacement");

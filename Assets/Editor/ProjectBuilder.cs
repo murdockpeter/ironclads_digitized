@@ -14,6 +14,7 @@ namespace Ironclads.Editor
 {
     public static class ProjectBuilder
     {
+        public static void DeliverPantelleriaStLouis(){StLouisAssetBuilder.Prepare();PantelleriaCombatReview.Run();PlayerSettings.bundleVersion="1.12.10-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-StLouis");}
         const string ScenePath="Assets/Scenes/Ferrol.unity";
         public static void DeliverPantelleriaObservability(){PantelleriaSightingReview.Run();PlayerSettings.bundleVersion="1.12.9-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-Observability");}
         public static void DeliverPantelleriaFleetTurns(){PantelleriaFleetTurnReview.Run();PlayerSettings.bundleVersion="1.12.8-dev";IncludeShaders();BuildWindowsTo("Builds/Windows-Pantelleria-FleetTurns");}

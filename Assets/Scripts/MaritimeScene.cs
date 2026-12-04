@@ -74,6 +74,12 @@ namespace Ironclads
             var old=vessels[13];old.gameObject.SetActive(false);if(Application.isPlaying)Destroy(old.gameObject);else DestroyImmediate(old.gameObject);
             vessels[13]=Shipwright.CreatePantelleriaShip(13).transform;vessels[13].SetParent(seaRoot,false);UpdateWorld();status=prototype?"Re Umberto researched replacement selected.":"Re Umberto previous model selected.";
         }
+        public void SelectStLouisModel(bool prototype,bool persist=true) {
+            PantelleriaModels.SelectStLouis(prototype,persist);if(!scenario.Pantelleria)return;
+            GetComponent<BatteryEffects>()?.Clear();GetComponent<EngineExhaust>()?.ResetFunnels();dawn?.ResetEffects();
+            var old=vessels[21];old.gameObject.SetActive(false);if(Application.isPlaying)Destroy(old.gameObject);else DestroyImmediate(old.gameObject);
+            vessels[21]=Shipwright.CreatePantelleriaShip(21).transform;vessels[21].SetParent(seaRoot,false);UpdateWorld();status=prototype?"St. Louis researched replacement selected.":"St. Louis previous model selected.";
+        }
         Transform monitorTurret;
         public HamptonTerrain terrain;
         public HamptonSupport support;

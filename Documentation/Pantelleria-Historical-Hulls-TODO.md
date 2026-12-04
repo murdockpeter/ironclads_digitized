@@ -42,6 +42,16 @@ The [Re Umberto replacement](ReUmberto-Replacement-Prototype.md) is an independe
 - [ ] Obtain original offsets and verify exact February 1901 fittings and paint.
 - [ ] Research Sicilia and Sardegna separately before sharing geometry; the class schematic explicitly notes dimensional differences.
 
+## St. Louis replacement prototype
+
+The [St. Louis replacement](StLouis-Replacement-Prototype.md) is an independent early-service interpretation for the French fleet leader.
+
+- [x] Save an independent hull, gunhouses, upperworks, deck fittings, materials and comparison switch.
+- [x] Preserve twenty active muzzles, two trainable turrets, two exhaust outlets, French colours and independent hull-contact data.
+- [x] Record contemporary class evidence, secondary dimensional references and inferred regions.
+- [ ] Obtain original St. Louis offsets and verify the exact February 1901 silhouette, fittings and paint.
+- [ ] Research Gaulois and Charlemagne before sharing the new geometry.
+
 ## Existing materials
 
 - [x] Inventory all 42 ships and their 24 current model assignments from [the scenario roster](../Assets/Scripts/PantelleriaScenario.cs).
